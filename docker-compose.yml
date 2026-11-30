@@ -27,17 +27,14 @@ services:
   frontend:
     build:
       context: ./frontend
+      target: production
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     depends_on:
       - api
     environment:
       API_UPSTREAM_URL: http://api:8000
-      FRONTEND_MODE: ${FRONTEND_MODE:-development}
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
+      NODE_ENV: production
 
   backup:
     build:
