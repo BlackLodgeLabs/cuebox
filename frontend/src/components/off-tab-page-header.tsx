@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icon";
 
 interface OffTabPageHeaderProps {
   title: string;
@@ -9,10 +10,11 @@ export function OffTabPageHeader({ title, subtitle }: OffTabPageHeaderProps) {
   return (
     <div className="space-y-3">
       <Link
-        href="/"
-        className="inline-flex min-h-11 items-center font-ui text-cb-body text-cb-teal hover:underline"
+        href="/more"
+        className="inline-flex min-h-11 items-center gap-1 font-ui text-cb-body text-cb-teal hover:underline"
       >
-        ← Home
+        <Icon name="arrow_back" size={18} />
+        More
       </Link>
       <div>
         <h1 className="text-h1">{title}</h1>

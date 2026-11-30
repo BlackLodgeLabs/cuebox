@@ -9,7 +9,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { WATCHLIST_SORTS, type WatchlistSort } from "@/lib/watchlist-sort";
-import { cn } from "@/lib/utils";
 
 interface WatchlistSortSheetProps {
   open: boolean;
@@ -43,10 +42,7 @@ export function WatchlistSortSheet({
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={cn(
-                  "flex min-h-11 w-full items-center justify-between gap-3 border-b border-cb-divider py-3 text-left",
-                  selected ? "text-cb-teal" : "text-cb-text",
-                )}
+                className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-cb-divider py-3 text-left text-cb-text"
                 onClick={() => {
                   onSelect(option);
                   onOpenChange(false);
@@ -54,12 +50,7 @@ export function WatchlistSortSheet({
               >
                 <span>
                   <span className="block font-ui text-cb-ui">{option.label}</span>
-                  <span
-                    className={cn(
-                      "block font-ui text-cb-caption",
-                      selected ? "text-cb-teal" : "text-cb-muted",
-                    )}
-                  >
+                  <span className="block font-ui text-cb-caption text-cb-muted">
                     {option.hint}
                   </span>
                 </span>

@@ -50,20 +50,20 @@ export function InfiniteBatch<T>({
   );
 }
 
-/** Flat teal spinner. Teal does not glow. */
+/** Flat neutral spinner. */
 export function LoadingMore({ className }: { className?: string }) {
   return (
     <div
       role="status"
       data-cb-loading-more=""
       className={cn(
-        "flex items-center justify-center gap-2 py-4 font-ui text-cb-caption text-cb-teal",
+        "flex items-center justify-center gap-2 py-4 font-ui text-cb-caption text-cb-muted",
         className,
       )}
     >
       <span
         aria-hidden
-        className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-cb-teal border-t-transparent motion-reduce:animate-none"
+        className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-cb-muted border-t-transparent motion-reduce:animate-none"
       />
       Loading more
     </div>

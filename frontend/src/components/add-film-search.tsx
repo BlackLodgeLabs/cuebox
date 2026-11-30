@@ -105,7 +105,7 @@ export function AddFilmSearch({
                 className={cn(
                   "flex w-full gap-3 rounded border p-3 text-left transition-colors",
                   isSelected
-                    ? "border-cb-teal bg-cb-surface text-cb-text"
+                    ? "border-cb-text bg-cb-surface text-cb-text"
                     : "border-cb-divider hover:border-cb-muted",
                 )}
               >

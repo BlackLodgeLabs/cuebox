@@ -50,7 +50,9 @@ describe("shared motion kit", () => {
     expect(dialog).toHaveAttribute("data-close-ms", "700");
     expect(dialog).toHaveAttribute("data-dismiss-px", "120");
     expect(dialog).toHaveAttribute("data-travel", "y");
-    expect(dialog.querySelector("[data-vaul-handle]")).not.toBeNull();
+    const handles = dialog.querySelectorAll("[data-vaul-handle]");
+    expect(handles).toHaveLength(1);
+    expect(handles[0]?.querySelector(".h-1\\.5, .rounded-full")).toBeNull();
     expect(document.querySelector("[data-cb-sheet-overlay]")).toHaveAttribute("data-dim", "0.55");
   });
 
@@ -219,7 +221,8 @@ describe("shared motion kit", () => {
     render(<LoadingMore />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Loading more");
-    expect(status.className).toContain("text-cb-teal");
+    expect(status.className).toContain("text-cb-muted");
+    expect(status.className).not.toContain("text-cb-teal");
     expect(status.className).not.toMatch(/shadow|glow/);
   });
 });

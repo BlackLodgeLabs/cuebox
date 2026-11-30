@@ -69,7 +69,7 @@ describe("MyServicesPage", () => {
     putStreamingServices.mockReset();
   });
 
-  it("shows the locked intro and saves the teal selection", async () => {
+  it("shows the locked intro and saves the selection", async () => {
     const user = userEvent.setup();
     getStreamingServices.mockResolvedValue({ country_code: "GB", provider_ids: [8] });
     getStreamingCatalog.mockResolvedValue(catalog);
@@ -83,7 +83,8 @@ describe("MyServicesPage", () => {
 
     const netflix = await screen.findByRole("button", { name: "Netflix", pressed: true });
     expect(netflix).toHaveAttribute("aria-pressed", "true");
-    expect(netflix.className).toMatch(/text-cb-teal/);
+    expect(netflix.className).toMatch(/text-cb-text/);
+    expect(netflix.className).not.toMatch(/text-cb-teal/);
     expect(netflix.className).not.toMatch(/shadow/);
 
     await user.click(screen.getByRole("button", { name: "Prime Video" }));

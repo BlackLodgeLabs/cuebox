@@ -141,7 +141,7 @@ export function WatchlistFilterSheet({
                     className={cn(
                       "inline-flex min-h-11 items-center rounded-cb border px-3 py-2 font-ui text-cb-caption",
                       selected
-                        ? "border-cb-teal bg-cb-surface text-cb-teal"
+                        ? "border-cb-text bg-cb-surface text-cb-text"
                         : "border-cb-divider bg-cb-surface text-cb-muted",
                     )}
                     onClick={() =>
@@ -159,7 +159,7 @@ export function WatchlistFilterSheet({
         <div className="mt-auto flex flex-col items-center gap-3 pt-2">
           <button
             type="button"
-            className="font-ui text-cb-ui text-cb-teal"
+            className="font-ui text-cb-ui text-cb-text"
             onClick={() => setDraft(DEFAULT_WATCHLIST_FILTERS)}
           >
             Clear all

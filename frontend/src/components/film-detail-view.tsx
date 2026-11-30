@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFilmTrailer, useSimilarFilms } from "@/hooks/use-films";
+import { CommunityScoreChip } from "@/components/community-score";
 import { closeToThisFilms } from "@/lib/close-to-this";
 import { communityScores } from "@/lib/community-scores";
 import { filmMetaLine, runtimeLabel } from "@/lib/programme-format";
@@ -85,7 +86,7 @@ function DetailSection({
     <section className="px-4 pt-5">
       <p className="font-mono text-cb-meta uppercase text-cb-muted">{kicker}</p>
       <h2 className="mt-1 font-display text-cb-section leading-none">{title}</h2>
-      <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-teal" />
+      <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-text" />
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -132,7 +133,7 @@ function Synopsis({ text }: { text: string }) {
       {clipped && !open && (
         <button
           type="button"
-          className="mt-2 font-ui text-cb-ui font-medium text-cb-teal"
+          className="mt-2 font-ui text-cb-ui font-medium text-cb-text"
           onClick={() => setOpen(true)}
         >
           More
@@ -156,7 +157,7 @@ export function FilmDetailView({
   const [watchSheetOpen, setWatchSheetOpen] = useState(false);
   const [tab, setTab] = useState("overview");
   const [compact, setCompact] = useState(false);
-  const heroRef = useRef<HTMLDivElement>(null);
+  const titleSentinelRef = useRef<HTMLDivElement>(null);
   const [review, setReview] = useState<
     { mode: "create" } | { mode: "edit"; watch: FilmWatch } | null
   >(null);
@@ -167,7 +168,7 @@ export function FilmDetailView({
   const semantic = film.semantic_profile;
   const isEnriching = film.enrichment_status === "enriching";
   const trailer = useFilmTrailer(film.id);
-  const trailerUrl = trailer.data?.url ?? null;
+  const trailerUrl = trailer.isError ? null : (trailer.data?.url ?? null);
   const similar = useSimilarFilms(film.id, { enabled: onWatchlist });
   const neighbours = closeToThisFilms(similar.data, onWatchlist);
   const scores = communityScores(metadata);
@@ -179,11 +180,14 @@ export function FilmDetailView({
   }, [autoOpenEditMatch, film.id]);
 
   useEffect(() => {
-    const node = heroRef.current;
+    const node = titleSentinelRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setCompact(entry ? !entry.isIntersecting : false);
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setCompact(entry ? !entry.isIntersecting : false);
+      },
+      { rootMargin: "-48px 0px 0px 0px", threshold: 0 },
+    );
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
@@ -229,20 +233,35 @@ export function FilmDetailView({
 
   return (
     <div className="pb-4">
-      {compact && (
-        <div className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-cb-divider bg-cb-bg px-1">
-          <Link
-            href={backHref}
-            aria-label="Back to watchlist"
-            className="flex h-11 w-11 items-center justify-center text-cb-text"
-          >
-            <Icon name="arrow_back" size={22} />
-          </Link>
-          <p className="truncate font-display text-cb-card leading-none">{film.title}</p>
-        </div>
-      )}
+      <div
+        data-testid="film-sticky-header"
+        className={cn(
+          "sticky top-0 z-30 flex h-12 items-center gap-1 px-1",
+          compact ? "border-b border-cb-divider bg-cb-bg" : "bg-transparent",
+        )}
+      >
+        <Link
+          href={backHref}
+          aria-label="Back to watchlist"
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
+            !compact && "rounded-cb bg-black/45",
+          )}
+        >
+          <Icon name="arrow_back" size={22} />
+        </Link>
+        <p
+          aria-hidden={compact ? undefined : true}
+          className={cn(
+            "min-w-0 flex-1 truncate pr-3 font-display text-cb-card leading-none",
+            compact ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        >
+          {film.title}
+        </p>
+      </div>
 
-      <div ref={heroRef} className="relative h-[448px] overflow-hidden bg-cb-surface">
+      <div className="relative -mt-12 h-[448px] overflow-hidden bg-cb-surface">
         {metadata?.backdrop_url && (
           <Image
             src={metadata.backdrop_url}
@@ -260,20 +279,15 @@ export function FilmDetailView({
               "linear-gradient(180deg, rgba(11,11,11,0.35) 0%, rgba(11,11,11,0.12) 32%, rgba(11,11,11,0.88) 78%, #0B0B0B 100%)",
           }}
         />
-        {!compact && (
-          <Link
-            href={backHref}
-            aria-label="Back to watchlist"
-            className="absolute left-4 top-4 flex h-11 w-11 items-center justify-center rounded-cb bg-black/45 text-cb-text"
-          >
-            <Icon name="arrow_back" size={22} />
-          </Link>
-        )}
         <div className="absolute inset-x-4 bottom-4">
-          <p className="font-mono text-cb-meta uppercase tracking-[0.06em] text-cb-teal">
+          <div ref={titleSentinelRef} className="h-px w-full" aria-hidden />
+          <p className="font-mono text-cb-meta uppercase tracking-[0.06em] text-cb-muted">
             {statusKicker(film.status)}
           </p>
-          <h1 className="mt-1.5 font-display text-cb-display leading-none tracking-[-0.02em]">
+          <h1
+            aria-hidden={compact ? true : undefined}
+            className="mt-1.5 font-display text-cb-display leading-none tracking-[-0.02em]"
+          >
             {film.title}
           </h1>
           {metaLine && (
@@ -285,40 +299,37 @@ export function FilmDetailView({
         </div>
       </div>
 
-      {scores.length > 0 && (
-        <div className="flex items-center gap-4 px-4 py-2.5" data-testid="community-scores">
-          {scores.map((score) => (
-            <span
-              key={score.source}
-              className="inline-flex items-center gap-1.5"
-              aria-label={`${score.label} ${score.percent} percent`}
-            >
-              <span
-                className={cn(
-                  "inline-flex h-[15px] items-center rounded-[3px] px-1 font-mono text-[7px] uppercase leading-none tracking-[0.04em]",
-                  score.source === "tmdb" ? "bg-cb-teal text-cb-ink" : "bg-[#5C2E28] text-cb-text",
-                )}
-              >
-                {score.label}
-              </span>
-              <span className="font-display text-cb-tile leading-none">{score.percent}%</span>
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        {scores.length > 0 ? (
+          <div className="flex items-center gap-4" data-testid="community-scores">
+            {scores.map((score) => (
+              <CommunityScoreChip key={score.source} score={score} />
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+        <a
+          href={film.letterboxd_uri}
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 font-ui text-cb-caption text-cb-teal hover:underline"
+        >
+          Open in Letterboxd
+        </a>
+      </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           className={cn(
-            "sticky z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
-            compact ? "top-12" : "top-0",
+            "sticky top-12 z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
           )}
         >
           {["Overview", "Watch", "You"].map((name) => (
             <TabsTrigger
               key={name}
               value={name.toLowerCase()}
-              className="relative h-11 flex-1 rounded-none border-0 bg-transparent px-3 font-ui text-cb-ui text-cb-muted shadow-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-cb-teal data-[state=active]:shadow-none after:absolute after:inset-x-3 after:bottom-[-1px] after:h-0.5 after:rounded-sm after:bg-transparent data-[state=active]:after:bg-cb-teal"
+              className="relative h-11 flex-1 rounded-none border-0 bg-transparent px-3 font-ui text-cb-ui text-cb-muted shadow-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-cb-text data-[state=active]:shadow-none after:absolute after:inset-x-3 after:bottom-[-1px] after:h-0.5 after:rounded-sm after:bg-transparent data-[state=active]:after:bg-cb-text"
             >
               {name}
             </TabsTrigger>
@@ -331,14 +342,6 @@ export function FilmDetailView({
               <Synopsis text={metadata.synopsis} />
             </DetailSection>
           )}
-          <DetailSection kicker="Services" title="Where to Watch">
-            <WhereToWatchSection
-              filmId={film.id}
-              hasTmdbId={metadata?.tmdb_id != null}
-              onEditMatch={() => setEditOpen(true)}
-              showTitle={false}
-            />
-          </DetailSection>
           {metadata && (metadata.original_title || metadata.original_language || metadata.country) && (
             <DetailSection kicker="Details" title="Metadata">
               <dl className="space-y-3">
@@ -440,7 +443,7 @@ export function FilmDetailView({
               })}
               <button
                 type="button"
-                className="font-ui text-cb-ui font-medium text-cb-teal"
+                className="font-ui text-cb-ui font-medium text-cb-text"
                 onClick={logAnotherWatch}
               >
                 Log another watch
@@ -504,7 +507,7 @@ export function FilmDetailView({
               className={cn(
                 "flex h-14 w-14 items-center justify-center rounded-full",
                 watchedLabel === "Watched"
-                  ? "bg-cb-teal/15 text-cb-teal"
+                  ? "bg-cb-text/15 text-cb-text"
                   : "bg-cb-text/10 text-cb-text",
               )}
             >
@@ -652,7 +655,7 @@ function BarButton({
         className={cn(
           "font-ui text-[11px] font-medium leading-[14px]",
           label === "Watch" && "font-semibold text-cb-accent",
-          watched && "text-cb-teal",
+          watched && "text-cb-text",
           label !== "Watch" && !watched && "text-cb-muted",
         )}
       >

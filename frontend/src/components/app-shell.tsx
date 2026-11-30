@@ -45,7 +45,9 @@ const BOTTOM_TABS = [
       pathname === "/more" ||
       pathname.startsWith("/more/") ||
       pathname.startsWith("/settings") ||
-      pathname.startsWith("/history"),
+      pathname.startsWith("/history") ||
+      pathname.startsWith("/import") ||
+      pathname.startsWith("/review"),
   },
 ] as const;
 

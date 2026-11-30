@@ -180,10 +180,41 @@
   animation-timing-function: var(--cb-ease-out);
 }
 
-.cb-sheet-handle {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 8px;
+/* One bar. Vaul paints [data-vaul-handle] itself; a child span was a second handle. */
+[data-vaul-handle].cb-sheet-handle {
+  display: block;
+  width: 40px;
+  height: 6px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: var(--cb-muted);
+  opacity: 1;
+}
+
+.cb-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cb-scroll-x::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.material-symbols-outlined {
+  font-family: var(--font-material-symbols), sans-serif;
+  font-feature-settings: "liga";
+  font-variant-ligatures: normal;
+  -webkit-font-smoothing: antialiased;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
 }
 
 .cb-confirm[data-state="open"] {

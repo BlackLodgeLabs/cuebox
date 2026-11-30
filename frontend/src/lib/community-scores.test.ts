@@ -38,4 +38,19 @@ describe("communityScores", () => {
   it("returns nothing when metadata is missing", () => {
     expect(communityScores(null)).toEqual([]);
   });
+
+  it("hides a zero or missing score instead of 0 percent", () => {
+    expect(
+      communityScores({
+        tmdb_rating: 0,
+        rotten_tomatoes_score: 0,
+      }),
+    ).toEqual([]);
+    expect(
+      communityScores({
+        tmdb_rating: null,
+        rotten_tomatoes_score: null,
+      }),
+    ).toEqual([]);
+  });
 });

@@ -28,12 +28,13 @@ describe("Button", () => {
     expect(button.className).not.toContain("btn-chamfer");
   });
 
-  it("paints the secondary action as a flat teal outline", () => {
+  it("paints the secondary action as a flat neutral outline", () => {
     render(<Button variant="secondary">Get a pick for tonight</Button>);
 
     const button = screen.getByRole("button", { name: "Get a pick for tonight" });
-    expect(button.className).toContain("border-cb-teal");
-    expect(button.className).toContain("text-cb-teal");
+    expect(button.className).toContain("border-cb-text");
+    expect(button.className).toContain("text-cb-text");
+    expect(button.className).not.toContain("text-cb-teal");
     expect(button.className).not.toContain("shadow-glow");
     expect(button.className).not.toContain("bg-cb-teal");
     expect(button.className).not.toContain("cb-press");

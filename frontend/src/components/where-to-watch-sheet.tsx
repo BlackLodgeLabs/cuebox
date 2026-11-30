@@ -68,7 +68,7 @@ function OrderedProviders({ categories }: { categories: WatchProviderCategory[] 
         <section className="space-y-3">
           <p className="font-mono text-cb-meta uppercase text-cb-muted">My services</p>
           <h3 className="font-display text-cb-section leading-none">Ready to play</h3>
-          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-teal" />
+          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-text" />
           <ProviderRows providers={mine} />
         </section>
       ) : null}

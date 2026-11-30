@@ -136,7 +136,7 @@ export default function ReviewPage() {
                         </p>
                       )}
                       {!isLetterboxdReview && (
-                        <p className="mt-1 font-mono text-cb-meta normal-case tracking-normal text-cb-teal">
+                        <p className="mt-1 font-mono text-cb-meta normal-case tracking-normal text-cb-muted">
                           Confidence: {confidence}%
                         </p>
                       )}

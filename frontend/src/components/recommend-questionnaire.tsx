@@ -89,14 +89,14 @@ export function choiceClass(selected: boolean, size: "chip" | "card"): string {
       ? "inline-flex min-h-11 items-center rounded-cb px-3.5 text-cb-caption"
       : "flex min-h-[72px] w-full items-center justify-between rounded-cb px-4 text-left text-base",
     selected
-      ? "border-cb-teal bg-[rgba(42,154,148,0.14)] text-cb-teal"
+      ? "border-cb-text bg-cb-surface text-cb-text"
       : "border-cb-divider bg-cb-surface text-cb-text",
   );
 }
 
 function Check() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="text-cb-teal">
       <path
         d="M5 12.5 9.2 17 19 7"
         stroke="currentColor"
@@ -142,6 +142,9 @@ export function RecommendQuestionnaire({
   const step = QUESTION_STEPS[stepIndex];
   const isNotes = step.kind === "notes";
   const progress = ((stepIndex + 1) / QUESTION_COUNT) * 100;
+  const cardValue =
+    step.kind === "cards" ? questionnaire[step.id as keyof Questionnaire] : "ready";
+  const needsChoice = step.kind === "cards" && !cardValue;
 
   return (
     <div
@@ -174,7 +177,7 @@ export function RecommendQuestionnaire({
         ) : (
           <button
             type="button"
-            className="h-11 px-2 font-ui text-sm font-medium text-cb-teal"
+            className="h-11 px-2 font-ui text-sm font-medium text-cb-text"
             onClick={onSkip}
           >
             Skip
@@ -189,7 +192,7 @@ export function RecommendQuestionnaire({
         aria-label={`Question ${stepIndex + 1} of ${QUESTION_COUNT}`}
         className="mb-2 h-0.5 overflow-hidden rounded-sm bg-cb-divider"
       >
-        <div className="h-full bg-cb-teal" style={{ width: `${progress}%` }} />
+        <div className="h-full bg-cb-text" style={{ width: `${progress}%` }} />
       </div>
 
       <div data-testid="questionnaire-scroll" className="min-h-0 flex-1 overflow-y-auto pb-4 pt-4">
@@ -240,7 +243,7 @@ export function RecommendQuestionnaire({
             variant="secondary"
             className="h-11 w-full font-semibold shadow-none"
             onClick={onNext}
-            disabled={submitting}
+            disabled={submitting || needsChoice}
           >
             Next
           </Button>
@@ -353,7 +356,9 @@ function StepBody({
           );
         })}
       </div>
-      <p className="mt-4 font-ui text-[13px] text-cb-muted">Pick one to continue</p>
+      {value ? null : (
+        <p className="mt-4 font-ui text-[13px] text-cb-muted">Pick one to continue</p>
+      )}
     </div>
   );
 }

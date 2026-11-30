@@ -239,6 +239,9 @@ describe("FilmSearchCard", () => {
     expect(screen.getByText("Not on your watchlist")).toBeInTheDocument();
     expect(screen.queryByText("On your watchlist")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add The Matrix to watchlist" })).toHaveClass(
+      "bg-cb-bg",
+    );
+    expect(screen.getByRole("button", { name: "Add The Matrix to watchlist" }).className).not.toContain(
       "bg-cb-teal",
     );
     expect(screen.queryByRole("button", { name: "Open The Matrix" })).not.toBeInTheDocument();

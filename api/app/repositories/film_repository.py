@@ -390,15 +390,22 @@ def _order_by(sort: FilmSortField, sort_dir: SortDirection) -> tuple[object, ...
         return (nulls_last(direction), Film.title.asc(), Film.id.asc())
     if sort == "rating":
         # TMDB on every view, including Watched. Own stars are not a sort key.
-        direction = (
-            FilmMetadata.tmdb_rating.asc()
-            if sort_dir == "asc"
-            else FilmMetadata.tmdb_rating.desc()
+        # A stored 0 is "no votes", so it sorts with the missing scores.
+        usable = case(
+            (
+                and_(
+                    FilmMetadata.tmdb_rating.is_not(None),
+                    FilmMetadata.tmdb_rating > 0,
+                ),
+                FilmMetadata.tmdb_rating,
+            ),
+            else_=None,
         )
+        direction = usable.asc() if sort_dir == "asc" else usable.desc()
         return (nulls_last(direction), Film.title.asc(), Film.id.asc())
     sort_column = _SORT_COLUMNS[sort]
     direction = sort_column.asc() if sort_dir == "asc" else sort_column.desc()
-    return (direction,)
+    return (direction, Film.id.asc())
 
 
 def _is_unknown_watched_date():

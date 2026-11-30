@@ -10,7 +10,7 @@
   --cb-text: #f3ede4;
   --cb-muted: #a39e96;
   --cb-accent: #e07a28; /* amber — the only colour that may glow */
-  --cb-teal: #2a9a94; /* links, the active tab, selected chips. Always flat. */
+  --cb-teal: #2a9a94; /* Saved, links, the active tab, and ticks. Always flat. */
   --cb-divider: #2a2a2a;
   --cb-ink: #0b0b0b; /* text on amber */
   --cb-danger: #c75b4a; /* delete / destructive */

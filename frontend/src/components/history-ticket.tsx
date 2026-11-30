@@ -228,7 +228,7 @@ export function HistoryTicket({
             className={cn(
               "absolute right-2.5 top-2.5 rounded border px-1.5 py-[3px] font-mono text-[9px] uppercase tracking-[0.06em]",
               mark.watched
-                ? "border-cb-teal/45 text-cb-teal"
+                ? "border-cb-text/45 text-cb-text"
                 : "border-cb-divider text-cb-muted",
             )}
           >

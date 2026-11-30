@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
+import { materialSymbols } from "@/lib/material-symbols";
 import "./globals.css";
 
 const bigShoulders = localFont({
@@ -56,15 +57,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bigShoulders.variable} ${archivo.variable} ${ibmPlexMono.variable}`}
+      className={`${bigShoulders.variable} ${archivo.variable} ${ibmPlexMono.variable} ${materialSymbols.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
-        />
-      </head>
       <body>
         <Providers>
           <AppShell>{children}</AppShell>

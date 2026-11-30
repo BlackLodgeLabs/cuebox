@@ -170,7 +170,12 @@ describe("RecommendPage", () => {
     expect(screen.getByText("2 of 11")).toBeInTheDocument();
     const runtime = screen.getByRole("button", { name: /No limit/ });
     expect(runtime.className).toMatch(/min-h-\[72px\]/);
-    expect(screen.getByText("Pick one to continue")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /≤ 120 minutes/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByText("Pick one to continue")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   });
 
   it("crossfades to the results programme after the pick is ready", async () => {

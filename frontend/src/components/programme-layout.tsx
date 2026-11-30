@@ -165,7 +165,7 @@ export function ProgrammeLayout({
             <span
               aria-hidden
               data-programme-hairline
-              className="mt-2 block h-0.5 w-9 bg-cb-teal"
+              className="mt-2 block h-0.5 w-9 bg-cb-text"
             />
           </div>
           {sideDate ? (

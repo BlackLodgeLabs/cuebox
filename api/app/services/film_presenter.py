@@ -16,6 +16,7 @@ from app.schemas.film_schemas import (
     SimilarFilm,
 )
 from app.schemas.watch_review_schemas import FilmWatchBlock, WatchReviewRequiredItem
+from app.services.rating_quality import usable_percent_score, usable_tmdb_rating
 
 
 def watch_to_block(watch: FilmWatch) -> FilmWatchBlock:
@@ -109,8 +110,8 @@ def metadata_to_block(metadata: FilmMetadata) -> FilmMetadataBlock:
         original_language=metadata.original_language,
         country=metadata.country,
         director=metadata.director,
-        tmdb_rating=float(metadata.tmdb_rating) if metadata.tmdb_rating is not None else None,
-        rotten_tomatoes_score=metadata.rotten_tomatoes_score,
+        tmdb_rating=usable_tmdb_rating(metadata.tmdb_rating),
+        rotten_tomatoes_score=usable_percent_score(metadata.rotten_tomatoes_score),
         letterboxd_rating=float(metadata.letterboxd_rating)
         if metadata.letterboxd_rating is not None
         else None,
