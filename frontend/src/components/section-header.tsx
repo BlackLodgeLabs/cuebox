@@ -19,7 +19,7 @@ export function SectionHeader({
       <span
         aria-hidden
         data-section-hairline
-        className="h-px w-8 bg-cb-teal"
+        className="h-px w-8 bg-cb-text"
       />
     </div>
   );

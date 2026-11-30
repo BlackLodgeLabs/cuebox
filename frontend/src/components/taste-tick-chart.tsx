@@ -144,7 +144,7 @@ function Tick({
         {fill > 0 && (
           <motion.span
             data-tick-bar=""
-            className="absolute inset-y-0 left-0 block bg-cb-teal"
+            className="absolute inset-y-0 left-0 block bg-cb-text"
             style={{
               width: fill === 0.5 ? "50%" : "100%",
               transformOrigin: "left center",

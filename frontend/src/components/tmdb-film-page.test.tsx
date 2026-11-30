@@ -72,7 +72,8 @@ describe("TmdbFilmPage", () => {
       screen.getByText("1949 · Thriller · 104m · Carol Reed"),
     ).toBeInTheDocument();
     expect(screen.getByText("81%")).toBeInTheDocument();
-    expect(screen.getByText("TMDB")).toBeInTheDocument();
+    expect(screen.getByAltText("TMDB")).toBeInTheDocument();
+    expect(screen.queryByText("TMDB")).not.toBeInTheDocument();
     expect(screen.queryByText("RT")).not.toBeInTheDocument();
     expect(screen.queryByText("LB")).not.toBeInTheDocument();
     expect(screen.getByText(/pulp writer arrives/)).toBeInTheDocument();

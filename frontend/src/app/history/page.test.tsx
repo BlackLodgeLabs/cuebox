@@ -186,7 +186,7 @@ describe("HistoryPage ticket list", () => {
       );
     });
     expect(screen.getByRole("status")).toHaveTextContent("Loading more");
-    expect(screen.getByRole("status").className).toContain("text-cb-teal");
+    expect(screen.getByRole("status").className).toContain("text-cb-muted");
     expect(screen.getByRole("status").className).not.toMatch(/shadow|glow/);
 
     releaseNext();
@@ -224,8 +224,9 @@ describe("HistoryPage ticket list", () => {
     });
 
     const filterButton = screen.getByRole("button", { name: /filter history/i });
-    expect(filterButton.className).toMatch(/border-cb-teal/);
-    expect(filterButton.className).toMatch(/text-cb-teal/);
+    expect(filterButton.className).toMatch(/border-cb-text/);
+    expect(filterButton.className).toMatch(/text-cb-text/);
+    expect(filterButton.className).not.toMatch(/text-cb-teal/);
 
     await user.click(filterButton);
     await user.click(screen.getByRole("button", { name: /^clear$/i }));

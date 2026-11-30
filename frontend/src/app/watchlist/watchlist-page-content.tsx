@@ -227,7 +227,7 @@ export function WatchlistPageContent() {
             className={cn(
               "inline-flex h-9 w-9 items-center justify-center rounded-cb-pill border bg-cb-bg",
               filtersActive
-                ? "border-cb-teal text-cb-teal"
+                ? "border-cb-text text-cb-text"
                 : "border-cb-divider text-cb-text",
             )}
             onClick={() => setFilterOpen(true)}
@@ -249,7 +249,7 @@ export function WatchlistPageContent() {
               className={cn(
                 "inline-flex h-9 items-center rounded-cb-pill border px-3 font-ui text-cb-caption",
                 selected
-                  ? "border-cb-teal text-cb-teal"
+                  ? "border-cb-text text-cb-text"
                   : "border-cb-divider text-cb-text",
               )}
               onClick={() => selectTab(item.id)}

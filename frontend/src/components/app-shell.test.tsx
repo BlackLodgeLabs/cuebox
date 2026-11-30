@@ -145,6 +145,10 @@ describe("AppShell", () => {
     { pathname: "/settings/sync", active: "More" },
     { pathname: "/history", active: "More" },
     { pathname: "/history/session-1", active: "More" },
+    { pathname: "/import", active: "More" },
+    { pathname: "/import/job-1", active: "More" },
+    { pathname: "/review", active: "More" },
+    { pathname: "/settings/services", active: "More" },
   ] as const)(
     "marks $active active on $pathname",
     ({ pathname, active }) => {
@@ -169,16 +173,14 @@ describe("AppShell", () => {
     },
   );
 
-  it("does not force More active on /import", () => {
-    for (const pathname of ["/import"] as const) {
+  it("marks More active on import and review", () => {
+    for (const pathname of ["/import", "/review"] as const) {
       navigationState.pathname = pathname;
       const { unmount } = renderShell();
-
-      for (const label of ["Home", "Watchlist", "Recommend", "More"]) {
-        expect(screen.getByRole("link", { name: label })).not.toHaveAttribute(
-          "aria-current",
-        );
-      }
+      expect(screen.getByRole("link", { name: "More" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       unmount();
     }
   });

@@ -167,9 +167,7 @@ const SheetContent = React.forwardRef<
           api.gesture.current.dragPx = side === "left" || side === "right" ? dx : dy;
         }}
       >
-        <Drawer.Handle className="cb-sheet-handle" aria-hidden>
-          <span className="block h-1.5 w-10 rounded-full bg-cb-muted" />
-        </Drawer.Handle>
+        <Drawer.Handle className="cb-sheet-handle" aria-hidden />
         <Drawer.Close className="absolute right-4 top-4 rounded-cb text-cb-muted hover:text-cb-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-accent">
           <Icon name="close" size={16} />
           <span className="sr-only">Close</span>

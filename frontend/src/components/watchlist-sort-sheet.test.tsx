@@ -10,7 +10,7 @@ describe("WatchlistSortSheet", () => {
     document.body.style.pointerEvents = "";
   });
 
-  it("lists the five locked sorts and marks the current row in teal with a check", () => {
+  it("lists the five locked sorts and marks the current row with a teal check", () => {
     render(
       <WatchlistSortSheet
         open
@@ -23,7 +23,8 @@ describe("WatchlistSortSheet", () => {
     expect(screen.getByRole("heading", { name: "Sort by" })).toBeInTheDocument();
     const selected = screen.getByRole("option", { name: /Date added/ });
     expect(selected).toHaveAttribute("aria-selected", "true");
-    expect(selected.className).toContain("text-cb-teal");
+    expect(selected.className).not.toContain("text-cb-teal");
+    expect(selected.querySelector(".text-cb-teal")).not.toBeNull();
     expect(selected).toHaveTextContent("Newest first");
     expect(selected).toHaveTextContent("Selected");
 

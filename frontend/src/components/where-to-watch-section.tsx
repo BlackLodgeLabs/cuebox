@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ErrorState } from "@/components/error-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFilmWatchProviders } from "@/hooks/use-watch-providers";
@@ -48,7 +47,7 @@ function ProviderRow({
           {categoryLabel} · {countryCode}
         </p>
       </div>
-      <span className="font-mono text-cb-meta uppercase text-cb-teal">{categoryLabel}</span>
+      <span className="font-mono text-cb-meta uppercase text-cb-muted">{categoryLabel}</span>
     </li>
   );
 }
@@ -67,7 +66,7 @@ function ProviderGroups({
         <div className="space-y-1">
           <p className="font-mono text-cb-meta uppercase text-cb-muted">My services</p>
           <h3 className="font-display text-cb-section leading-none">Ready to play</h3>
-          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-teal" />
+          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-text" />
           <ul>
             {mine.map((provider) => (
               <ProviderRow
@@ -139,7 +138,7 @@ export function WhereToWatchSection({
   onEditMatch,
   showTitle = true,
 }: WhereToWatchSectionProps) {
-  const { data, isLoading, isError, error, refetch } = useFilmWatchProviders(filmId, {
+  const { data, isLoading, isError, error } = useFilmWatchProviders(filmId, {
     enabled: hasTmdbId,
   });
 
@@ -155,16 +154,7 @@ export function WhereToWatchSection({
     if (error instanceof ApiClientError && error.code === "UNPROCESSABLE") {
       return <MatchGuidance onEditMatch={onEditMatch} />;
     }
-
-    return (
-      <div data-testid="where-to-watch">
-        <ErrorState
-          title="Could not load streaming options"
-          message="Streaming availability could not be loaded right now."
-          onRetry={() => void refetch()}
-        />
-      </div>
-    );
+    return null;
   }
 
   return (

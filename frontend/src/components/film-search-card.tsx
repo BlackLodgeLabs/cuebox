@@ -184,7 +184,7 @@ function FilmSearchPanel({
           className="h-11 w-full bg-transparent font-ui text-cb-body text-cb-text outline-none placeholder:text-cb-muted"
         />
       </div>
-      <Command.List className="min-h-0 flex-1 overflow-y-auto px-1 py-1">
+      <Command.List className="cb-scroll-x min-h-0 flex-1 overflow-y-auto px-1 py-1">
         {message ? (
           <p className="px-cb-3 py-cb-5 text-center font-ui text-cb-caption text-cb-muted">
             {message}
@@ -278,7 +278,7 @@ function ResultRow({
       className={cn(
         "flex cursor-pointer items-center gap-cb-2 rounded-cb px-cb-2 py-cb-2",
         added
-          ? "bg-[color-mix(in_srgb,var(--cb-teal)_32%,transparent)]"
+          ? "bg-cb-bg"
           : "aria-selected:bg-cb-surface data-[selected=true]:bg-cb-surface",
       )}
     >
@@ -314,8 +314,8 @@ function IconAction({
       type="button"
       aria-label={label}
       className={cn(
-        "flex h-12 min-h-12 w-12 min-w-12 shrink-0 items-center justify-center rounded-cb text-cb-teal",
-        added && "bg-cb-teal text-cb-bg",
+        "flex h-12 min-h-12 w-12 min-w-12 shrink-0 items-center justify-center rounded-cb text-cb-text",
+        added && "bg-cb-bg text-cb-text",
       )}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {

@@ -10,6 +10,7 @@ afterEach(() => {
 
 const browse = vi.hoisted(() => ({
   trailerUrl: "https://www.youtube.com/watch?v=official" as string | null,
+  trailerError: false,
   similar: [] as SimilarFilm[],
 }));
 
@@ -51,9 +52,13 @@ vi.mock("@/components/watch-review-dialog", () => ({
 
 vi.mock("@/hooks/use-films", () => ({
   useFilmTrailer: () => ({
-    data: browse.trailerUrl ? { url: browse.trailerUrl, name: "Trailer", site: "YouTube" } : { url: null },
+    data: browse.trailerError
+      ? undefined
+      : browse.trailerUrl
+        ? { url: browse.trailerUrl, name: "Trailer", site: "YouTube" }
+        : { url: null },
     isLoading: false,
-    isError: false,
+    isError: browse.trailerError,
   }),
   useSimilarFilms: () => ({
     data: browse.similar,
@@ -141,6 +146,7 @@ function neighbour(status: SimilarFilm["status"], title: string): SimilarFilm {
 describe("FilmDetailView", () => {
   afterEach(() => {
     browse.trailerUrl = "https://www.youtube.com/watch?v=official";
+    browse.trailerError = false;
     browse.similar = [];
   });
 
@@ -152,7 +158,7 @@ describe("FilmDetailView", () => {
     );
     expect(screen.queryByRole("heading", { name: /12 Years a Slave \(2013\)/ })).not.toBeInTheDocument();
     expect(screen.getByText("2013 · Drama · 134m · Steve McQueen")).toBeInTheDocument();
-    expect(screen.getByText("On your watchlist")).toHaveClass("uppercase", "text-cb-teal");
+    expect(screen.getByText("On your watchlist")).toHaveClass("uppercase", "text-cb-muted");
   });
 
   it("does not use the poster as the hero when the backdrop is missing", () => {
@@ -166,7 +172,7 @@ describe("FilmDetailView", () => {
     );
 
     expect(screen.queryByText("NO POSTER")).not.toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "" })).not.toBeInTheDocument();
   });
 
   it("shows TMDB and Rotten Tomatoes percentages and no Letterboxd score", () => {
@@ -179,7 +185,11 @@ describe("FilmDetailView", () => {
     expect(within(scores).queryByText("4.2")).not.toBeInTheDocument();
     expect(within(scores).queryByText("84%")).not.toBeInTheDocument();
     expect(screen.getByLabelText("TMDB 79 percent")).toBeInTheDocument();
-    expect(screen.getByLabelText("RT 95 percent")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rotten Tomatoes 95 percent")).toBeInTheDocument();
+    expect(within(scores).getByAltText("TMDB")).toBeInTheDocument();
+    expect(within(scores).getByAltText("Rotten Tomatoes")).toBeInTheDocument();
+    expect(within(scores).queryByText("TMDB")).not.toBeInTheDocument();
+    expect(within(scores).queryByText("RT")).not.toBeInTheDocument();
   });
 
   it("hides Rotten Tomatoes when OMDb has no score", () => {
@@ -194,7 +204,7 @@ describe("FilmDetailView", () => {
 
     const scores = screen.getByTestId("community-scores");
     expect(within(scores).getByText("79%")).toBeInTheDocument();
-    expect(within(scores).queryByText("RT")).not.toBeInTheDocument();
+    expect(within(scores).queryByAltText("Rotten Tomatoes")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/letterboxd/i)).not.toBeInTheDocument();
   });
 
@@ -252,6 +262,34 @@ describe("FilmDetailView", () => {
     browse.trailerUrl = null;
     render(<FilmDetailView film={readyFilm} />);
     expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+  });
+
+  it("hides Trailer when the provider request fails", () => {
+    browse.trailerError = true;
+    render(<FilmDetailView film={readyFilm} />);
+    expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/provider/i)).not.toBeInTheDocument();
+  });
+
+  it("shows Where to watch on the Watch tab only", async () => {
+    const user = userEvent.setup();
+    render(<FilmDetailView film={readyFilm} />);
+    expect(screen.queryByTestId("where-to-watch")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Watch" }));
+    expect(screen.getByTestId("where-to-watch")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.queryByTestId("where-to-watch")).not.toBeInTheDocument();
+  });
+
+  it("keeps the sticky back control beside the title, not over it", () => {
+    render(<FilmDetailView film={readyFilm} />);
+    const header = screen.getByTestId("film-sticky-header");
+    expect(header.className).toContain("sticky");
+    expect(within(header).getByRole("link", { name: /watchlist/i })).toBeInTheDocument();
+    const title = within(header).getByText("12 Years a Slave");
+    expect(title.className).toContain("min-w-0");
+    expect(title.className).toContain("truncate");
+    expect(screen.getAllByRole("link", { name: /back to watchlist/i })).toHaveLength(1);
   });
 
   it("opens create from Watched? while a review is still pending", async () => {
@@ -389,9 +427,15 @@ describe("FilmDetailView", () => {
   it("keeps Letterboxd, TMDB, and IMDb in the More sheet", async () => {
     const user = userEvent.setup();
     render(<FilmDetailView film={readyFilm} />);
-    await user.click(screen.getByRole("button", { name: "More" }));
-
     expect(screen.getByRole("link", { name: /open in letterboxd/i })).toHaveAttribute(
+      "href",
+      "https://boxd.it/2D2e",
+    );
+
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const sheet = await screen.findByRole("dialog", { name: "More" });
+
+    expect(within(sheet).getByRole("link", { name: /open in letterboxd/i })).toHaveAttribute(
       "href",
       "https://boxd.it/2D2e",
     );
@@ -442,8 +486,13 @@ describe("FilmDetailView", () => {
     expect(emptyCopy.closest("[class*='rounded']")).toBeNull();
     expect(screen.queryByRole("heading", { name: /^overview$/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "More" }));
     expect(screen.getByRole("link", { name: /open in letterboxd/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      within(await screen.findByRole("dialog", { name: "More" })).getByRole("link", {
+        name: /open in letterboxd/i,
+      }),
+    ).toBeInTheDocument();
   });
 
   it.each([

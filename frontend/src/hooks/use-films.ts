@@ -249,7 +249,10 @@ export async function loadActiveWatchlist(): Promise<{
       offset,
     });
     total = response.pagination.total;
-    films.push(...response.data);
+    for (const film of response.data) {
+      if (films.some((existing) => existing.id === film.id)) continue;
+      films.push(film);
+    }
     if (!response.pagination.has_more || response.data.length === 0) break;
     offset += response.data.length;
   }

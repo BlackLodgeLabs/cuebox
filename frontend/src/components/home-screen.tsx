@@ -133,7 +133,11 @@ function FilledHome({ total, films }: { total: number; films: HomeRowFilm[] }) {
                     </Link>
                   }
                 />
-                <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+                <ul
+                  tabIndex={0}
+                  aria-label={`${row.title} films`}
+                  className="cb-scroll-x -mx-4 flex gap-3 px-4 pb-1"
+                >
                   {row.films.slice(0, RAIL_LIMIT).map((item) => (
                     <li key={item.id} className="w-[104px] shrink-0">
                       <Link href={`/watchlist/${item.id}`} className="block">
@@ -248,7 +252,7 @@ function FeatureHero({
               <button
                 type="button"
                 onClick={onSurprise}
-                className="mx-auto flex min-h-11 items-center gap-2 px-3 font-ui text-cb-ui font-medium text-cb-teal"
+                className="mx-auto flex min-h-11 items-center gap-2 px-3 font-ui text-cb-ui font-medium text-cb-text"
               >
                 <Icon name="shuffle" size={18} />
                 Surprise me

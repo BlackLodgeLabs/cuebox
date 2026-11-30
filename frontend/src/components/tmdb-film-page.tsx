@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/sonner";
 import { useAddToWatchlist, useTmdbFilm } from "@/hooks/use-films";
+import { CommunityScoreChip } from "@/components/community-score";
 import { communityScores } from "@/lib/community-scores";
 import { filmDetailLine, filmMetaLine } from "@/lib/programme-format";
 import type { TmdbFilm } from "@/types/api";
@@ -125,10 +126,9 @@ function TmdbFilmPageContent({ tmdbId }: { tmdbId: number }) {
           <p className="mt-cb-2 font-mono text-cb-caption text-cb-muted">{meta}</p>
         ) : null}
         {score ? (
-          <p className="mt-cb-3 inline-flex items-center gap-cb-2 rounded-cb bg-cb-surface px-cb-2 py-cb-1 font-mono text-cb-meta-sm">
-            <span className="text-cb-teal">{score.label}</span>
-            <span className="text-cb-text">{score.percent}%</span>
-          </p>
+          <div className="mt-cb-3">
+            <CommunityScoreChip score={score} />
+          </div>
         ) : null}
 
         <p className="mt-cb-5 font-mono text-cb-meta uppercase text-cb-muted">

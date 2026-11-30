@@ -393,7 +393,7 @@ export function WatchReviewDialog({
                     className={cn(
                       "inline-flex min-h-9 items-center rounded-cb border px-3.5 font-ui text-[13px] font-medium",
                       watchedAt === today
-                        ? "border-cb-teal text-cb-teal"
+                        ? "border-cb-text text-cb-text"
                         : "border-cb-divider text-cb-text",
                     )}
                   >

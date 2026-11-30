@@ -68,6 +68,17 @@ function isUnder90(film: HomeRowFilm): boolean {
   return film.runtime !== null && film.runtime > 0 && film.runtime <= 90;
 }
 
+function uniqueById(films: HomeRowFilm[]): HomeRowFilm[] {
+  const seen = new Set<string>();
+  const unique: HomeRowFilm[] = [];
+  for (const film of films) {
+    if (seen.has(film.id)) continue;
+    seen.add(film.id);
+    unique.push(film);
+  }
+  return unique;
+}
+
 function ordered(films: HomeRowFilm[], ukDate: string): HomeRowFilm[] {
   const sorted = [...films].sort(
     (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
@@ -112,7 +123,7 @@ const RULES: {
 /** The only place a watchlist film is assigned to a Home rail. */
 export function fillHomeRows(films: HomeRowFilm[], ukDate: string): HomeRow[] {
   return RULES.flatMap((rule) => {
-    const matched = ordered(films.filter(rule.match), ukDate);
+    const matched = ordered(uniqueById(films).filter(rule.match), ukDate);
     if (matched.length === 0) return [];
     return [
       {

@@ -22,7 +22,11 @@ export function communityScores(
   if (!metadata) return [];
 
   const scores: CommunityScore[] = [];
-  if (metadata.tmdb_rating != null && Number.isFinite(metadata.tmdb_rating)) {
+  if (
+    metadata.tmdb_rating != null &&
+    Number.isFinite(metadata.tmdb_rating) &&
+    metadata.tmdb_rating > 0
+  ) {
     scores.push({
       source: "tmdb",
       label: "TMDB",
@@ -31,7 +35,8 @@ export function communityScores(
   }
   if (
     metadata.rotten_tomatoes_score != null &&
-    Number.isFinite(metadata.rotten_tomatoes_score)
+    Number.isFinite(metadata.rotten_tomatoes_score) &&
+    metadata.rotten_tomatoes_score > 0
   ) {
     scores.push({
       source: "rt",

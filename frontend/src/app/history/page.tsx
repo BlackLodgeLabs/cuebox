@@ -101,7 +101,7 @@ export default function HistoryPage() {
       </header>
 
       <div className="flex items-center gap-2 pb-3">
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-cb border border-cb-divider bg-cb-surface px-3 text-cb-teal">
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-cb border border-cb-divider bg-cb-surface px-3 text-cb-muted">
           <Icon name="search" size={16} className="shrink-0" />
           <input
             type="search"
@@ -119,7 +119,7 @@ export default function HistoryPage() {
           className={cn(
             "flex h-9 shrink-0 items-center gap-1.5 rounded-cb border bg-cb-surface px-3 font-ui text-cb-caption font-medium",
             active
-              ? "border-cb-teal text-cb-teal"
+              ? "border-cb-text text-cb-text"
               : "border-cb-divider text-cb-text",
           )}
           onClick={() => setFilterOpen(true)}
@@ -164,7 +164,7 @@ export default function HistoryPage() {
                       first ? "pt-1" : "pt-3.5",
                     )}
                   >
-                    <i aria-hidden className="block h-px w-6 bg-cb-teal" />
+                    <i aria-hidden className="block h-px w-6 bg-cb-text" />
                     {month}
                   </div>
                 ) : null}

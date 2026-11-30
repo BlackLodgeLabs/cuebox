@@ -98,4 +98,18 @@ describe("fillHomeRows", () => {
       "Folk dread",
     ]);
   });
+
+  it("keeps one copy of a film that arrives twice in a row", () => {
+    const amadeus = film({
+      id: "amadeus",
+      title: "Amadeus",
+      genres: ["Drama"],
+      tones: ["quiet"],
+      emotionalOutcomes: ["heartbreak"],
+      runtime: 160,
+    });
+    const rows = fillHomeRows([amadeus, { ...amadeus }], "2026-11-27");
+    const heartbreak = rows.find((row) => row.title === "Quiet heartbreak");
+    expect(heartbreak?.films.map((item) => item.id)).toEqual(["amadeus"]);
+  });
 });

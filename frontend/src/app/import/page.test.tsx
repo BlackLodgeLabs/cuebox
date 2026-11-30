@@ -37,11 +37,11 @@ describe("ImportPage", () => {
   it("uses compact upload and ≥44px Start import", () => {
     renderImportPage();
 
-    expect(screen.getByRole("link", { name: /← home/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^more$/i })).toHaveAttribute(
       "href",
-      "/",
+      "/more",
     );
-    expect(screen.getByRole("link", { name: /← home/i }).className).toMatch(
+    expect(screen.getByRole("link", { name: /^more$/i }).className).toMatch(
       /min-h-11/,
     );
     expect(screen.getByText(/tap to choose a csv/i)).toBeInTheDocument();

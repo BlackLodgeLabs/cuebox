@@ -60,7 +60,7 @@ export function FileUpload({
       className={cn(
         "flex flex-col items-center justify-center rounded-cb border-2 border-dashed border-cb-divider bg-cb-surface transition-all",
         compact ? "gap-2 p-4" : "gap-4 p-8",
-        dragOver && "border-cb-teal",
+        dragOver && "border-cb-text",
         disabled && "pointer-events-none opacity-50 grayscale",
       )}
       onDragOver={(e) => {

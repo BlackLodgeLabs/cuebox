@@ -1,5 +1,4 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WhereToWatchSection } from "@/components/where-to-watch-section";
 import { ApiClientError } from "@/lib/api-client";
@@ -141,7 +140,10 @@ describe("WhereToWatchSection", () => {
     expect(names[0]).toBe("Prime Video");
     expect(names.indexOf("Sky Store")).toBeGreaterThan(names.indexOf("Netflix"));
     const ready = screen.getByRole("heading", { name: "Ready to play" });
-    expect(ready.nextElementSibling?.className).toContain("bg-cb-teal");
+    expect(ready.nextElementSibling?.className).toContain("bg-cb-text");
+    for (const node of screen.getAllByText("Rent")) {
+      expect(node.className).not.toContain("text-cb-teal");
+    }
     expect(screen.getByText("Others")).toBeInTheDocument();
     expect(screen.getByText("My services")).toBeInTheDocument();
   });
@@ -200,19 +202,19 @@ describe("WhereToWatchSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows retry on generic errors", async () => {
-    const refetch = vi.fn();
+  it("hides provider failures instead of an error screen", () => {
     useFilmWatchProvidersMock.mockReturnValue({
       data: undefined,
       isLoading: false,
       isError: true,
       error: new Error("network"),
-      refetch,
+      refetch: vi.fn(),
     });
 
-    render(<WhereToWatchSection filmId="film-1" hasTmdbId />);
+    const { container } = render(<WhereToWatchSection filmId="film-1" hasTmdbId />);
 
-    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(refetch).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/could not load/i)).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 });
