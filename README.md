@@ -115,10 +115,10 @@ To run a separate "dev" checkout (sample data, active development) alongside a "
 
 | Setting | Dev copy | Prod copy |
 |---------|----------|-----------|
-| `FRONTEND_MODE` | `development` (default) — `next dev`, hot reload | `production` — `next build` + `next start`, optimized |
+| Frontend run mode | `docker compose -f docker-compose.yml -f docker-compose.dev.yml up` — `next dev`, hot reload | `docker compose up` — production image (`next build`, then `next start`) |
 | `FRONTEND_PORT` / `API_PORT` / `POSTGRES_PORT` | e.g. `3001` / `8001` / `5434` | defaults (`3000` / `8000` / `5433`) |
 
-Each copy also needs its own `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` (or its own `postgres_data` volume via a distinct Compose project name, e.g. run `docker compose -p cuebox-dev up` in the dev checkout) so the two stacks don't share a database. Keep `FRONTEND_MODE=production` on the copy serving real data — `next dev` is slower and heavier and is meant for active iteration, not everyday use.
+Each copy also needs its own `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` (or its own `postgres_data` volume via a distinct Compose project name, e.g. run `docker compose -p cuebox-dev up` in the dev checkout) so the two stacks don't share a database. The default Compose file serves a production frontend build. Use `docker-compose.dev.yml` on the copy you are actively editing.
 
 ## Documentation
 
@@ -126,7 +126,7 @@ Each copy also needs its own `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` (
 |----------|---------|
 | [documents/ROADMAP.md](documents/ROADMAP.md) | Product direction pointer for upcoming themes (agents + humans) |
 | [documents/PRD.md](documents/PRD.md) | Product requirements and success criteria |
-| [documents/DESIGN.md](documents/DESIGN.md) | Modern Neo-Noir Cinema design system |
+| [docs/design/redesign-2026-11/](docs/design/redesign-2026-11/) | Visual system, motion locks, and screen PNGs |
 | [documents/api-contracts.md](documents/api-contracts.md) | REST API v1 reference |
 | [documents/Architecture.md](documents/Architecture.md) | Technical architecture |
 | [documents/cloud-agent-part2-test-data.md](documents/cloud-agent-part2-test-data.md) | Cursor Cloud agent test data (Tier 2 seeding) |

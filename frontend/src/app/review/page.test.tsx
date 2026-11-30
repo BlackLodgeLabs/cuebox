@@ -95,9 +95,9 @@ describe("ReviewPage", () => {
     render(<ReviewPage />);
 
     expect(screen.getByRole("heading", { name: "Review" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /← home/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^more$/i })).toHaveAttribute(
       "href",
-      "/",
+      "/more",
     );
     expect(screen.getByRole("heading", { name: "Match review" })).toBeInTheDocument();
     expect(

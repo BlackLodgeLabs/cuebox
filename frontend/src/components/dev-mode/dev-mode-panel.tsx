@@ -231,7 +231,7 @@ export function DevModePanel({ sessionId }: DevModePanelProps) {
   }
 
   return (
-    <Card className="border-secondary/40 bg-surface-high">
+    <Card className="border-cb-divider bg-surface-high">
       <CardHeader>
         <CardTitle className="text-h2">Developer Mode</CardTitle>
         <CardDescription className="text-body-md">

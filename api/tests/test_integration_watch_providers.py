@@ -103,7 +103,11 @@ def test_watch_providers_tmdb_error(integration_client, db_session):
 
     response = integration_client.get(f"/api/v1/films/{film.id}/watch-providers")
     assert response.status_code == 502
-    assert response.json()["error"]["code"] == "PROVIDER_ERROR"
+    body = response.json()
+    assert body["error"]["code"] == "PROVIDER_ERROR"
+    assert body["error"]["message"] == "The film provider could not complete this request."
+    assert "api_key=" not in response.text
+    assert "themoviedb.org" not in response.text
 
 
 def test_watch_providers_matrix_fixture(integration_client, db_session):

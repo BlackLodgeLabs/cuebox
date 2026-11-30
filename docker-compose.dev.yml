@@ -1,0 +1,15 @@
+# Local hot reload. The default compose file builds and runs the production
+# frontend (`next build` then `next start`).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  frontend:
+    build:
+      target: dev
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev -- -H 0.0.0.0 -p 3000
