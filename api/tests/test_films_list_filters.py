@@ -187,6 +187,52 @@ def test_sort_rating_uses_tmdb_on_watched_not_own_score(integration_client):
     assert [item["id"] for item in asc.json()["data"]] == [low, alpha, bravo, missing]
 
 
+def test_sort_rating_treats_zero_as_missing_and_hides_it(integration_client):
+    """A stored 0 is not a score: it sorts last and the detail chip value is null."""
+    with SessionLocal() as db:
+        high = _seed_film(db, title="High Score", tmdb_rating=8.2)
+        zero = _seed_film(db, title="Zero Score", tmdb_rating=0.0)
+        missing = _seed_film(db, title="Missing Score", tmdb_rating=None)
+
+    desc = integration_client.get("/api/v1/films?sort=rating&sort_dir=desc&limit=50")
+    assert desc.status_code == 200, desc.text
+    ids = [item["id"] for item in desc.json()["data"]]
+    assert ids.index(high) < ids.index(zero)
+    assert ids.index(high) < ids.index(missing)
+
+    detail = integration_client.get(f"/api/v1/films/{zero}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["metadata"]["tmdb_rating"] is None
+
+
+def test_created_at_pages_do_not_repeat_a_tied_film(integration_client):
+    """Home concatenates pages. A tied created_at must not return the same film twice."""
+    token = uuid.uuid4().hex[:8]
+    with SessionLocal() as db:
+        from app.database.models import Film
+
+        first = _seed_film(db, title=f"Tied {token} A")
+        second = _seed_film(db, title=f"Tied {token} B")
+        earlier = db.get(Film, uuid.UUID(first))
+        later = db.get(Film, uuid.UUID(second))
+        assert earlier is not None and later is not None
+        later.created_at = earlier.created_at
+        db.commit()
+
+    page_one = integration_client.get(
+        f"/api/v1/films?search=Tied%20{token}&sort=created_at&sort_dir=desc&limit=1&offset=0"
+    )
+    page_two = integration_client.get(
+        f"/api/v1/films?search=Tied%20{token}&sort=created_at&sort_dir=desc&limit=1&offset=1"
+    )
+    assert page_one.status_code == 200, page_one.text
+    assert page_two.status_code == 200, page_two.text
+    id_one = page_one.json()["data"][0]["id"]
+    id_two = page_two.json()["data"][0]["id"]
+    assert id_one != id_two
+    assert {id_one, id_two} == {first, second}
+
+
 def test_genres_and_runtime_limit_combine_with_status_search_and_sort(integration_client):
     """Any-of genres plus a runtime ceiling, and pagination.total follows both."""
     with SessionLocal() as db:

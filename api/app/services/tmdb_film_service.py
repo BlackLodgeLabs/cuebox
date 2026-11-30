@@ -12,15 +12,9 @@ from app.providers.tmdb import TmdbClient, TmdbVideo, select_youtube_trailer
 from app.repositories import film_metadata_repository, film_repository
 from app.schemas.errors import ErrorCode
 from app.schemas.film_schemas import FilmTrailerResponse, TmdbFilmResponse
+from app.services.provider_errors import provider_http_error, scrub_provider_text
 from app.services.provider_service import ProviderService
-
-
-def _tmdb_http_error(exc: httpx.HTTPError, action: str) -> AppError:
-    return AppError(
-        code=ErrorCode.PROVIDER_ERROR,
-        message=f"TMDB {action} failed: {exc}",
-        status_code=502,
-    )
+from app.services.rating_quality import usable_tmdb_rating
 
 
 class TmdbFilmService:
@@ -34,16 +28,16 @@ class TmdbFilmService:
             if exc.code == ErrorCode.PROVIDER_ERROR:
                 raise AppError(
                     code=ErrorCode.PROVIDER_ERROR,
-                    message=exc.message,
+                    message=scrub_provider_text(exc.message),
                     status_code=503,
-                ) from exc
+                ) from None
             raise
 
     async def _best_youtube_video(self, client: TmdbClient, tmdb_id: int) -> TmdbVideo | None:
         try:
             videos = await client.get_movie_videos(tmdb_id)
         except httpx.HTTPError as exc:
-            raise _tmdb_http_error(exc, "videos") from exc
+            raise provider_http_error(exc) from None
         return select_youtube_trailer(videos)
 
     async def get_trailer(self, db: Session, film_id: uuid.UUID) -> FilmTrailerResponse:
@@ -71,9 +65,9 @@ class TmdbFilmService:
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code == 404:
                 raise not_found("Film") from exc
-            raise _tmdb_http_error(exc, "film lookup") from exc
+            raise provider_http_error(exc) from None
         except httpx.HTTPError as exc:
-            raise _tmdb_http_error(exc, "film lookup") from exc
+            raise provider_http_error(exc) from None
 
         chosen = await self._best_youtube_video(client, tmdb_id)
         film_id = None
@@ -95,7 +89,7 @@ class TmdbFilmService:
             genres=list(details.genres),
             runtime=details.runtime,
             director=details.director,
-            tmdb_rating=details.vote_average,
+            tmdb_rating=usable_tmdb_rating(details.vote_average, details.vote_count),
             trailer_url=TmdbClient.youtube_url(chosen.key) if chosen is not None else None,
             film_id=film_id,
             status=status,

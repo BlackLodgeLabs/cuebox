@@ -37,6 +37,7 @@ from app.schemas.recommendations import (
 from app.services.diversity_service import apply_diversity
 from app.services.ranking_service import RankingService
 from app.services.recommendation_profile_service import RecommendationProfileService
+from app.services.rating_quality import usable_percent_score, usable_tmdb_rating
 from app.services.scoring_service import runtime_ceiling, score_candidates
 from app.services.provider_service import ProviderService
 
@@ -643,8 +644,10 @@ def _film_result(film, explanation, *, is_winner: bool) -> FilmResult:
         director=metadata.director if metadata else None,
         synopsis=metadata.synopsis if metadata else None,
         letterboxd_rating=float(metadata.letterboxd_rating) if metadata and metadata.letterboxd_rating else None,
-        tmdb_rating=float(metadata.tmdb_rating) if metadata and metadata.tmdb_rating is not None else None,
-        rotten_tomatoes_score=metadata.rotten_tomatoes_score if metadata else None,
+        tmdb_rating=usable_tmdb_rating(metadata.tmdb_rating) if metadata else None,
+        rotten_tomatoes_score=(
+            usable_percent_score(metadata.rotten_tomatoes_score) if metadata else None
+        ),
         poster_url=metadata.poster_url if metadata else None,
         backdrop_url=metadata.backdrop_url if metadata else None,
         genres=list(metadata.genres) if metadata and metadata.genres else [],

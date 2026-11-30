@@ -63,13 +63,19 @@ def test_trailer_is_null_when_film_has_no_tmdb_id(integration_client, db_session
     assert response.json() == {"url": None, "name": None, "site": None}
 
 
-def test_trailer_tmdb_error_is_provider_error(integration_client, db_session):
+def test_trailer_tmdb_error_is_provider_error(integration_client, db_session, caplog):
     film = _film_with_tmdb(db_session, title="Broken Videos", tmdb_id=TRAILER_FAIL_TMDB_ID)
 
     response = integration_client.get(f"/api/v1/films/{film.id}/trailer")
 
     assert response.status_code == 502
-    assert response.json()["error"]["code"] == "PROVIDER_ERROR"
+    body = response.json()
+    assert body["error"]["code"] == "PROVIDER_ERROR"
+    assert body["error"]["message"] == "The film provider could not complete this request."
+    leaked = response.text + caplog.text
+    assert "api_key=" not in leaked
+    assert "themoviedb.org" not in leaked
+    assert "api.themoviedb.org" not in leaked
 
 
 def test_trailer_missing_film_is_not_found(integration_client):

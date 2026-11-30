@@ -101,6 +101,7 @@ class TmdbMovieDetails:
     original_language: str | None
     country: str | None
     vote_average: float | None
+    vote_count: int | None
     poster_path: str | None
     backdrop_path: str | None
     director: str | None
@@ -185,6 +186,7 @@ class TmdbClient:
             original_language=(data.get("original_language") or "")[:2] or None,
             country=country,
             vote_average=data.get("vote_average"),
+            vote_count=data.get("vote_count"),
             poster_path=data.get("poster_path"),
             backdrop_path=data.get("backdrop_path"),
             director=credits,

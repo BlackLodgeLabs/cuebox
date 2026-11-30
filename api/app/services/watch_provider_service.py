@@ -16,6 +16,7 @@ from app.services.streaming_availability_service import (
     store_flatrate_if_stale,
 )
 from app.schemas.errors import ErrorCode
+from app.services.provider_errors import provider_http_error, scrub_provider_text
 from app.schemas.watch_providers import (
     FilmWatchProvidersResponse,
     WatchProviderCategory,
@@ -59,9 +60,9 @@ class WatchProviderService:
             if exc.code == ErrorCode.PROVIDER_ERROR:
                 raise AppError(
                     code=ErrorCode.PROVIDER_ERROR,
-                    message=exc.message,
+                    message=scrub_provider_text(exc.message),
                     status_code=503,
-                ) from exc
+                ) from None
             raise
 
         try:
@@ -70,11 +71,7 @@ class WatchProviderService:
                 country_code=resolved_country,
             )
         except httpx.HTTPError as exc:
-            raise AppError(
-                code=ErrorCode.PROVIDER_ERROR,
-                message=f"TMDB watch providers failed: {exc}",
-                status_code=502,
-            ) from exc
+            raise provider_http_error(exc) from None
 
         selected = set(streaming_repository.list_provider_ids(db, resolved_country))
         categories = self._build_categories(result, selected)
