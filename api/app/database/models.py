@@ -194,6 +194,12 @@ class FilmMetadata(Base):
     original_language: Mapped[str | None] = mapped_column(CHAR(2))
     country: Mapped[str | None] = mapped_column(Text)
     director: Mapped[str | None] = mapped_column(Text)
+    # NULL means not fetched yet. [] means fetched and empty, or a user edit that
+    # cleared the list. Backfill and the film-detail fill only write NULL columns.
+    writers: Mapped[list[Any] | None] = mapped_column(JSONB)
+    # Quoted: CAST is reserved in PostgreSQL.
+    cast: Mapped[list[Any] | None] = mapped_column("cast", JSONB, quote=True)
+    studios: Mapped[list[Any] | None] = mapped_column(JSONB)
     tmdb_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
     rotten_tomatoes_score: Mapped[int | None] = mapped_column(SmallInteger)
     letterboxd_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))

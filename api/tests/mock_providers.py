@@ -143,7 +143,45 @@ def _movie_json(
         "vote_average": vote_average,
         "poster_path": "/poster.jpg",
         "backdrop_path": "/backdrop.jpg",
+        "production_companies": [
+            {"id": 79, "name": "Village Roadshow Pictures"},
+            {"id": 174, "name": "Warner Bros. Pictures"},
+            {"id": 12, "name": "New Line Cinema"},
+            {"id": 13, "name": "Fourth Studio"},
+        ],
+        "credits": {
+            "cast": [
+                {"name": "Keanu Reeves", "character": "Neo", "order": 0},
+                {"name": "Laurence Fishburne", "character": "Morpheus", "order": 1},
+                {"name": "Carrie-Anne Moss", "character": "Trinity", "order": 2},
+                {"name": "Hugo Weaving", "character": "Agent Smith", "order": 3},
+                {"name": "Gloria Foster", "character": "The Oracle", "order": 4},
+                {"name": "Joe Pantoliano", "character": "Cypher", "order": 5},
+            ],
+            "crew": [
+                {
+                    "id": 933,
+                    "name": _director_for(tmdb_id),
+                    "job": "Director",
+                    "department": "Directing",
+                },
+                {
+                    "id": 934,
+                    "name": "Lilly Wachowski",
+                    "job": "Screenplay",
+                    "department": "Writing",
+                },
+            ],
+        },
     }
+
+
+def _director_for(tmdb_id: int) -> str:
+    if tmdb_id == AMBIGUOUS_TMDB_ID:
+        return "Andrzej Żuławski"
+    if tmdb_id == DUPLICATE_TMDB_ID:
+        return "Test Director"
+    return "Lana Wachowski"
 
 
 def _search_result(tmdb_id: int, title: str, *, release_date: str) -> dict:

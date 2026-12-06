@@ -14,6 +14,32 @@ TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w780"
 TMDB_SEARCH_PAGE_SIZE = 20
 
+# Writing credits, most significant first. Screenplay and Writer are the primary
+# script credits; Story and Novel are source material. Anything else in the
+# Writing department still counts, after the named jobs.
+_WRITING_JOB_RANK = {
+    "screenplay": 0,
+    "writer": 1,
+    "teleplay": 2,
+    "story": 3,
+    "original story": 3,
+    "screen story": 3,
+    "screenstory": 3,
+    "novel": 4,
+    "book": 4,
+    "author": 4,
+    "comic book": 5,
+    "graphic novel": 5,
+    "theatre play": 5,
+    "theater play": 5,
+    "adaptation": 6,
+    "characters": 7,
+}
+_OTHER_WRITING_RANK = 8
+MAX_WRITERS = 8
+MAX_CAST = 5
+MAX_STUDIOS = 3
+
 
 @dataclass(frozen=True)
 class TmdbSearchResult:
@@ -89,6 +115,12 @@ def select_youtube_trailer(videos: list[TmdbVideo]) -> TmdbVideo | None:
 
 
 @dataclass(frozen=True)
+class TmdbCastMember:
+    name: str
+    character: str | None
+
+
+@dataclass(frozen=True)
 class TmdbMovieDetails:
     tmdb_id: int
     imdb_id: str | None
@@ -105,6 +137,127 @@ class TmdbMovieDetails:
     poster_path: str | None
     backdrop_path: str | None
     director: str | None
+    writers: list[str]
+    cast: list[TmdbCastMember]
+    studios: list[str]
+
+
+def _job_key(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split()).casefold()
+
+
+def writing_rank(job: Any, department: Any) -> int | None:
+    """Significance of a crew credit. None when it is not a writing credit."""
+    job_key = _job_key(job)
+    if job_key in _WRITING_JOB_RANK:
+        return _WRITING_JOB_RANK[job_key]
+    if _job_key(department) == "writing":
+        return _OTHER_WRITING_RANK
+    return None
+
+
+def parse_director(crew: Any) -> str | None:
+    if not isinstance(crew, list):
+        return None
+    for member in crew:
+        if not isinstance(member, dict):
+            continue
+        if member.get("job") != "Director":
+            continue
+        name = member.get("name")
+        if isinstance(name, str) and name.strip():
+            return name.strip()
+    return None
+
+
+def parse_writers(crew: Any, *, limit: int = MAX_WRITERS) -> list[str]:
+    """De-duplicated writing credits, most significant job first.
+
+    A person credited as both Screenplay and Story is listed once, at the
+    more significant job. People who share a rank keep TMDB crew order.
+    """
+    if not isinstance(crew, list):
+        return []
+    best: dict[str, tuple[int, int, str]] = {}
+    for index, member in enumerate(crew):
+        if not isinstance(member, dict):
+            continue
+        raw_name = member.get("name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            continue
+        rank = writing_rank(member.get("job"), member.get("department"))
+        if rank is None:
+            continue
+        name = raw_name.strip()
+        person_id = member.get("id")
+        key = f"id:{person_id}" if isinstance(person_id, int) else f"name:{name.casefold()}"
+        current = best.get(key)
+        if current is None or rank < current[0]:
+            best[key] = (rank, index, name)
+    ordered = sorted(best.values(), key=lambda item: (item[0], item[1]))
+    return [item[2] for item in ordered[:limit]]
+
+
+def parse_cast(cast: Any, *, limit: int = MAX_CAST) -> list[TmdbCastMember]:
+    """Top billed cast. TMDB `order` is the billing order; missing order sorts last."""
+    if not isinstance(cast, list):
+        return []
+    ranked: list[tuple[int, int, TmdbCastMember]] = []
+    for index, member in enumerate(cast):
+        if not isinstance(member, dict):
+            continue
+        raw_name = member.get("name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            continue
+        order = member.get("order")
+        billing = order if isinstance(order, int) else 10_000 + index
+        raw_character = member.get("character")
+        character = (
+            raw_character.strip()
+            if isinstance(raw_character, str) and raw_character.strip()
+            else None
+        )
+        ranked.append(
+            (billing, index, TmdbCastMember(name=raw_name.strip(), character=character))
+        )
+    ranked.sort(key=lambda item: (item[0], item[1]))
+    return [item[2] for item in ranked[:limit]]
+
+
+def parse_studios(companies: Any, *, limit: int = MAX_STUDIOS) -> list[str]:
+    """Production companies in TMDB list order, de-duplicated, capped."""
+    if not isinstance(companies, list):
+        return []
+    seen: set[str] = set()
+    names: list[str] = []
+    for company in companies:
+        if not isinstance(company, dict):
+            continue
+        raw_name = company.get("name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            continue
+        name = raw_name.strip()
+        key = name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        names.append(name)
+        if len(names) >= limit:
+            break
+    return names
+
+
+def credit_column_values(details: TmdbMovieDetails) -> dict[str, Any]:
+    """JSON shapes stored on film_metadata. Empty lists mean 'fetched, none found'."""
+    return {
+        "writers": list(details.writers),
+        "cast": [
+            {"name": member.name, "character": member.character} for member in details.cast
+        ],
+        "studios": list(details.studios),
+    }
 
 
 class TmdbClient:
@@ -162,11 +315,12 @@ class TmdbClient:
             self._client,
             "GET",
             f"{TMDB_BASE_URL}/movie/{tmdb_id}",
-            params={"api_key": self._api_key},
+            params={"api_key": self._api_key, "append_to_response": "credits"},
         )
         response.raise_for_status()
         data = response.json()
-        credits = await self.get_movie_credits(tmdb_id)
+        credits = data.get("credits") if isinstance(data.get("credits"), dict) else {}
+        crew = credits.get("crew")
         genres = [g["name"] for g in data.get("genres", []) if g.get("name")]
         release = data.get("release_date") or ""
         year_prefix = release[:4]
@@ -189,7 +343,10 @@ class TmdbClient:
             vote_count=data.get("vote_count"),
             poster_path=data.get("poster_path"),
             backdrop_path=data.get("backdrop_path"),
-            director=credits,
+            director=parse_director(crew),
+            writers=parse_writers(crew),
+            cast=parse_cast(credits.get("cast")),
+            studios=parse_studios(data.get("production_companies")),
         )
 
     async def get_movie_videos(self, tmdb_id: int) -> list[TmdbVideo]:
@@ -239,9 +396,7 @@ class TmdbClient:
             params={"api_key": self._api_key},
         )
         response.raise_for_status()
-        crew = response.json().get("crew", [])
-        directors = [c["name"] for c in crew if c.get("job") == "Director" and c.get("name")]
-        return directors[0] if directors else None
+        return parse_director(response.json().get("crew"))
 
     async def get_movie_watch_providers(
         self,

@@ -7,6 +7,7 @@ from datetime import date, datetime
 from app.database.enums import FilmStatus
 from app.database.models import Film, FilmMetadata, FilmSemanticProfile, FilmWatch
 from app.schemas.film_schemas import (
+    FilmCastMember,
     FilmDetail,
     FilmMetadataBlock,
     FilmSummary,
@@ -98,6 +99,38 @@ def film_to_similar(film: Film) -> SimilarFilm:
     )
 
 
+def _string_list(raw: object) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    names: list[str] = []
+    for item in raw:
+        if isinstance(item, str) and item.strip():
+            names.append(item.strip())
+    return names
+
+
+def _cast_members(raw: object) -> list[FilmCastMember]:
+    if not isinstance(raw, list):
+        return []
+    members: list[FilmCastMember] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        character = item.get("character")
+        members.append(
+            FilmCastMember(
+                name=name.strip(),
+                character=character.strip()
+                if isinstance(character, str) and character.strip()
+                else None,
+            )
+        )
+    return members
+
+
 def metadata_to_block(metadata: FilmMetadata) -> FilmMetadataBlock:
     return FilmMetadataBlock(
         tmdb_id=metadata.tmdb_id,
@@ -110,6 +143,9 @@ def metadata_to_block(metadata: FilmMetadata) -> FilmMetadataBlock:
         original_language=metadata.original_language,
         country=metadata.country,
         director=metadata.director,
+        writers=_string_list(metadata.writers),
+        cast=_cast_members(metadata.cast),
+        studios=_string_list(metadata.studios),
         tmdb_rating=usable_tmdb_rating(metadata.tmdb_rating),
         rotten_tomatoes_score=usable_percent_score(metadata.rotten_tomatoes_score),
         letterboxd_rating=float(metadata.letterboxd_rating)

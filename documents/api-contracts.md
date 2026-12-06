@@ -519,6 +519,12 @@ GET /films/{film_id}
     "original_language": "en",
     "country": "GB",
     "director": "Robin Hardy",
+    "writers": ["Anthony Shaffer"],
+    "cast": [
+      {"name": "Edward Woodward", "character": "Sergeant Howie"},
+      {"name": "Christopher Lee", "character": "Lord Summerisle"}
+    ],
+    "studios": ["British Lion Films"],
     "tmdb_rating": 7.6,
     "rotten_tomatoes_score": 88,
     "letterboxd_rating": 3.9,
@@ -561,6 +567,8 @@ GET /films/{film_id}
 ```
 
 The `semantic_profile` field is `null` when `enrichment_status` is not `ready`.
+
+`metadata.writers` is a list of writing-credit names (Screenplay, Writer, Story, Novel, and other Writing-department jobs), de-duplicated and ordered by significance. `metadata.cast` is up to five billed cast members (`name`, and `character` when TMDB has one). `metadata.studios` is up to three production-company names. All three are empty arrays until Cuebox has fetched them. Opening the film fills a gap in the background; the response itself is not delayed.
 
 #### Errors
 
