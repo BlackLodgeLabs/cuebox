@@ -146,7 +146,14 @@ const emptyFilm: FilmDetail = {
   semantic_profile: null,
 };
 
-function neighbour(status: SimilarFilm["status"], title: string): SimilarFilm {
+const OFFICIAL_SYNOPSIS =
+  "In 1630, a Puritan family settles in New England. Isolation, grief, and suspicion of witchcraft pull them apart, and the forest at the edge of the farm will not stay empty. The official overview keeps going long enough that a narrow phone row used to squash the poster into a strip.";
+
+function neighbour(
+  status: SimilarFilm["status"],
+  title: string,
+  synopsis: string | null = OFFICIAL_SYNOPSIS,
+): SimilarFilm {
   return {
     id: title,
     title,
@@ -154,15 +161,17 @@ function neighbour(status: SimilarFilm["status"], title: string): SimilarFilm {
     letterboxd_uri: "https://boxd.it/x",
     status,
     enrichment_status: "ready",
-    poster_url: null,
+    poster_url: "https://image.tmdb.org/t/p/w500/witch.jpg",
     director: null,
     runtime: 92,
     genres: ["Horror"],
     backdrop_url: null,
+    synopsis,
     latest_score: null,
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
-    semantic_line: "The same folk dread.",
+    semantic_line:
+      "Murder Mystery 2 follows married couple Nick and Audrey as the film blends humor with mystery.",
   };
 }
 
@@ -530,8 +539,44 @@ describe("FilmDetailView", () => {
     expect(screen.getByRole("heading", { name: "Close to this on your watchlist" })).toBeInTheDocument();
     expect(screen.getByText("The Witch")).toBeInTheDocument();
     expect(screen.getByText("2015 · 92m")).toBeInTheDocument();
+    expect(screen.getByText(OFFICIAL_SYNOPSIS)).toBeInTheDocument();
+    expect(screen.queryByText(/blends humor with mystery/)).not.toBeInTheDocument();
     expect(screen.queryByText("Lamb")).not.toBeInTheDocument();
     expect(screen.queryByText("Midsommar")).not.toBeInTheDocument();
+
+    const row = screen.getByRole("link", { name: /The Witch/ });
+    expect(row).toHaveAttribute("href", "/watchlist/The Witch");
+    expect(row.className).toContain("items-start");
+    expect(row.className).toContain("focus-visible:ring-2");
+    const poster = row.querySelector("[data-testid='close-to-poster']");
+    expect(poster?.className).toContain("w-16");
+    expect(poster?.className).toContain("h-24");
+    expect(poster?.className).toContain("shrink-0");
+    const copy = row.querySelector(".min-w-0");
+    expect(copy?.className).toContain("flex-1");
+    expect(screen.getByText(OFFICIAL_SYNOPSIS).className).not.toContain("line-clamp");
+  });
+
+  it("falls back to the generated line when a neighbour has no synopsis", async () => {
+    const user = userEvent.setup();
+    browse.similar = [neighbour("active", "The Witch", null)];
+    render(<FilmDetailView film={readyFilm} />);
+    await user.click(screen.getByRole("tab", { name: "You" }));
+
+    expect(screen.getByText(/blends humor with mystery/)).toBeInTheDocument();
+    expect(screen.queryByText(OFFICIAL_SYNOPSIS)).not.toBeInTheDocument();
+  });
+
+  it("hides the neighbour blurb when synopsis and generated line are blank", async () => {
+    const user = userEvent.setup();
+    browse.similar = [
+      { ...neighbour("active", "The Witch", "   "), semantic_line: "  " },
+    ];
+    render(<FilmDetailView film={readyFilm} />);
+    await user.click(screen.getByRole("tab", { name: "You" }));
+
+    const row = screen.getByRole("link", { name: /The Witch/ });
+    expect(row.querySelector(".text-cb-caption")).toBeNull();
   });
 
   it("omits Close to this when the film is not on the watchlist", async () => {

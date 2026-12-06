@@ -461,7 +461,7 @@ function SearchHitRow({
         className="flex flex-col gap-3 rounded border border-border p-3"
         data-testid={`library-hit-${film.status}`}
       >
-        <div className="flex min-w-0 flex-1 gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <FilmPoster src={film.poster_url} alt={film.title} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="font-medium">{title}</p>
@@ -520,7 +520,7 @@ function SearchHitRow({
       className="flex flex-col gap-3 rounded border border-border p-3"
       data-testid="tmdb-hit"
     >
-      <div className="flex min-w-0 flex-1 gap-3">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         <FilmPoster src={result.poster_url} alt={result.title} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="font-medium">{title}</p>
