@@ -164,7 +164,7 @@ export default function HistoryPage() {
                       first ? "pt-1" : "pt-3.5",
                     )}
                   >
-                    <i aria-hidden className="block h-px w-6 bg-cb-text" />
+                    <i aria-hidden className="block h-px w-6 bg-cb-teal" />
                     {month}
                   </div>
                 ) : null}

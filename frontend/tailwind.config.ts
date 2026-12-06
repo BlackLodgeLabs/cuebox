@@ -105,6 +105,8 @@ const config: Config = {
       boxShadow: {
         glow: "var(--cb-glow)",
         "glow-reco": "var(--cb-glow-reco)",
+        "cta-glow": "var(--cb-glow-cta)",
+        "teal-glow": "var(--cb-glow-teal)",
       },
     },
   },

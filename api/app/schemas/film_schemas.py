@@ -1,6 +1,7 @@
 """Film API schemas per api-contracts.md §4."""
 
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -51,6 +52,15 @@ class GenreListResponse(BaseModel):
 class FilmListResponse(BaseModel):
     data: list[FilmSummary]
     pagination: PaginationMeta
+
+
+class HomeFeatureResponse(BaseModel):
+    """Daily hero. `now_playing` is the unwatched watchlist that streams on My services."""
+
+    uk_date: str
+    source: Literal["services", "watchlist", "empty"]
+    film: FilmSummary | None = None
+    now_playing: list[FilmSummary] = Field(default_factory=list)
 
 
 class SimilarFilm(FilmSummary):

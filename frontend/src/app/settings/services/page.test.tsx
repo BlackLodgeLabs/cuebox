@@ -83,8 +83,8 @@ describe("MyServicesPage", () => {
 
     const netflix = await screen.findByRole("button", { name: "Netflix", pressed: true });
     expect(netflix).toHaveAttribute("aria-pressed", "true");
-    expect(netflix.className).toMatch(/text-cb-text/);
-    expect(netflix.className).not.toMatch(/text-cb-teal/);
+    expect(netflix.className).toMatch(/text-cb-teal/);
+    expect(netflix.className).toMatch(/border-cb-teal/);
     expect(netflix.className).not.toMatch(/shadow/);
 
     await user.click(screen.getByRole("button", { name: "Prime Video" }));

@@ -114,6 +114,19 @@ async function stubHome(page: Page) {
     });
   });
 
+  await page.route(`**${API_PATH_PREFIX}/home/feature**`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        uk_date: "2026-11-27",
+        source: "services",
+        film: films[0],
+        now_playing: films,
+      }),
+    });
+  });
+
   await page.route(`**${API_PATH_PREFIX}/films/*/watch-providers**`, async (route) => {
     await route.fulfill({
       status: 200,
@@ -151,11 +164,16 @@ test.describe("Home redesign", () => {
 
   test("daily feature, sheets, and rows", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Today's feature · from your watchlist")).toBeVisible();
+    await expect(page.getByText("Now Playing · from your watchlist and services")).toBeVisible();
+    await expect(page.getByTestId("home-feature-link")).toHaveAttribute(
+      "href",
+      "/watchlist/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
     await expect(page.getByRole("link", { name: "Get a pick for tonight" })).toHaveAttribute(
       "href",
       "/recommend",
     );
+    await expect(page.getByRole("button", { name: "Where to watch" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Folk dread" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Under 90 minutes" })).toBeVisible();
     await expect(page.getByRole("link", { name: "See all" }).first()).toBeVisible();
@@ -169,28 +187,8 @@ test.describe("Home redesign", () => {
       await page.screenshot({ path: `${SHOT_DIR}/home-390.png` });
     }
 
-    await page.getByRole("button", { name: "Where to watch" }).click();
-    const watch = page.getByRole("dialog").filter({ hasText: "Where to watch" });
-    await expect(watch.getByText("Prime Video")).toBeVisible();
-    await page.keyboard.press("Escape");
-
     await page.getByRole("button", { name: "Surprise me" }).click();
-    const surprise = page.getByRole("dialog").filter({ hasText: "A suggestion from your watchlist" });
-    await expect(surprise).toBeVisible();
-    await expect(surprise.getByRole("button", { name: "Another" })).toBeVisible();
-    await expect(surprise.getByRole("button", { name: "Where to watch" })).toBeVisible();
-
-    await expect
-      .poll(async () => surprise.evaluate((el) => getComputedStyle(el).opacity))
-      .toBe("1");
-
-    if (fs.existsSync(SHOT_DIR)) {
-      await page.screenshot({ path: `${SHOT_DIR}/home-surprise-390.png` });
-    }
-
-    await surprise.getByRole("button", { name: "Where to watch" }).click();
-    const watchFromSurprise = page.getByRole("dialog").filter({ hasText: "Where to watch" });
-    await expect(watchFromSurprise.getByText("Prime Video")).toBeVisible();
+    await expect(page).toHaveURL(/\/watchlist\/(?:aaaaaaaa|bbbbbbbb|cccccccc)-/);
 
     expect(feature.title.length).toBeGreaterThan(0);
   });

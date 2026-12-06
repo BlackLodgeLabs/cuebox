@@ -23,6 +23,7 @@ import { CommunityScoreChip } from "@/components/community-score";
 import { closeToThisFilms } from "@/lib/close-to-this";
 import { communityScores } from "@/lib/community-scores";
 import { filmMetaLine, runtimeLabel } from "@/lib/programme-format";
+import { youtubeNocookieEmbed } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 import type { FilmDetail, FilmStatus, FilmWatch, WatchlistTab } from "@/types/api";
 
@@ -168,7 +169,8 @@ export function FilmDetailView({
   const semantic = film.semantic_profile;
   const isEnriching = film.enrichment_status === "enriching";
   const trailer = useFilmTrailer(film.id);
-  const trailerUrl = trailer.isError ? null : (trailer.data?.url ?? null);
+  const trailerEmbed =
+    trailer.isLoading || trailer.isError ? null : youtubeNocookieEmbed(trailer.data?.url);
   const similar = useSimilarFilms(film.id, { enabled: onWatchlist });
   const neighbours = closeToThisFilms(similar.data, onWatchlist);
   const scores = communityScores(metadata);
@@ -281,7 +283,12 @@ export function FilmDetailView({
         />
         <div className="absolute inset-x-4 bottom-4">
           <div ref={titleSentinelRef} className="h-px w-full" aria-hidden />
-          <p className="font-mono text-cb-meta uppercase tracking-[0.06em] text-cb-muted">
+          <p
+            className={cn(
+              "font-mono text-cb-meta uppercase tracking-[0.06em]",
+              statusKicker(film.status) === "Watched" ? "text-cb-teal" : "text-cb-muted",
+            )}
+          >
             {statusKicker(film.status)}
           </p>
           <h1
@@ -299,7 +306,7 @@ export function FilmDetailView({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
         {scores.length > 0 ? (
           <div className="flex items-center gap-4" data-testid="community-scores">
             {scores.map((score) => (
@@ -329,7 +336,7 @@ export function FilmDetailView({
             <TabsTrigger
               key={name}
               value={name.toLowerCase()}
-              className="relative h-11 flex-1 rounded-none border-0 bg-transparent px-3 font-ui text-cb-ui text-cb-muted shadow-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-cb-text data-[state=active]:shadow-none after:absolute after:inset-x-3 after:bottom-[-1px] after:h-0.5 after:rounded-sm after:bg-transparent data-[state=active]:after:bg-cb-text"
+              className="relative h-11 flex-1 rounded-none border-0 bg-transparent px-3 font-ui text-cb-ui text-cb-muted shadow-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-cb-teal data-[state=active]:shadow-none after:absolute after:inset-x-3 after:bottom-[-1px] after:h-0.5 after:rounded-sm after:bg-transparent data-[state=active]:after:bg-cb-teal"
             >
               {name}
             </TabsTrigger>
@@ -342,6 +349,21 @@ export function FilmDetailView({
               <Synopsis text={metadata.synopsis} />
             </DetailSection>
           )}
+          {trailerEmbed ? (
+            <div className="px-4 pt-5">
+              <div className="aspect-video overflow-hidden rounded-cb bg-cb-surface">
+                <iframe
+                  src={trailerEmbed}
+                  title={`${film.title} trailer`}
+                  loading="lazy"
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          ) : null}
           {metadata && (metadata.original_title || metadata.original_language || metadata.country) && (
             <DetailSection kicker="Details" title="Metadata">
               <dl className="space-y-3">
@@ -488,33 +510,48 @@ export function FilmDetailView({
         </TabsContent>
       </Tabs>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-cb-divider bg-cb-bg pb-[env(safe-area-inset-bottom,0px)]">
+      <div
+        data-testid="film-action-bar"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-cb-divider bg-cb-bg pb-[env(safe-area-inset-bottom,0px)]"
+      >
         <div className="mx-auto flex max-w-7xl items-start justify-between px-3 pt-3">
-          {trailerUrl && (
-            <BarButton label="Trailer" onClick={() => window.open(trailerUrl, "_blank", "noopener,noreferrer")}>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
-                <Icon name="play_arrow" filled size={22} />
-              </span>
-            </BarButton>
-          )}
-          <BarButton label="Watch" pressable onClick={() => setWatchSheetOpen(true)}>
+          <BarButton label="Watch" tone="primary" pressable onClick={() => setWatchSheetOpen(true)}>
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
               <Icon name="tv" size={22} />
             </span>
           </BarButton>
-          <BarButton label={watchedLabel} onClick={openLoggedWatch} watched={watchedLabel === "Watched"}>
+          <BarButton
+            label={watchedLabel}
+            tone={watchedLabel === "Watched" ? "active" : "idle"}
+            onClick={openLoggedWatch}
+          >
             <span
               className={cn(
                 "flex h-14 w-14 items-center justify-center rounded-full",
                 watchedLabel === "Watched"
-                  ? "bg-cb-text/15 text-cb-text"
+                  ? "bg-cb-teal text-cb-ink"
                   : "bg-cb-text/10 text-cb-text",
               )}
             >
               <Icon name="visibility" size={22} />
             </span>
           </BarButton>
-          <BarButton label="More" onClick={() => setMoreOpen(true)}>
+          {metadata?.imdb_id ? (
+            <a
+              href={`https://www.imdb.com/title/${metadata.imdb_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 min-w-11 flex-1 flex-col items-center gap-2 px-0.5"
+            >
+              <span className="flex h-14 min-w-14 items-center justify-center rounded-full bg-cb-text/10 px-1.5">
+                <img src="/logos/imdb.svg" alt="IMDb" width={56} height={28} className="h-7 w-auto" />
+              </span>
+              <span aria-hidden="true" className="font-ui text-[11px] font-medium leading-[14px] text-cb-text">
+                IMDb
+              </span>
+            </a>
+          ) : null}
+          <BarButton label="More" tone="idle" onClick={() => setMoreOpen(true)}>
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
               <Icon name="more_vert" size={22} />
             </span>
@@ -630,14 +667,14 @@ export function FilmDetailView({
 function BarButton({
   label,
   onClick,
-  watched = false,
+  tone = "idle",
   pressable = false,
   children,
 }: {
   label: string;
   onClick: () => void;
-  watched?: boolean;
-  /** Amber primary: shared 4% press (120ms down, 200ms back). */
+  /** Primary is the amber Watch action. Active is a logged watch. Idle matches the others. */
+  tone?: "primary" | "active" | "idle";
   pressable?: boolean;
   children: React.ReactNode;
 }) {
@@ -654,9 +691,9 @@ function BarButton({
       <span
         className={cn(
           "font-ui text-[11px] font-medium leading-[14px]",
-          label === "Watch" && "font-semibold text-cb-accent",
-          watched && "text-cb-text",
-          label !== "Watch" && !watched && "text-cb-muted",
+          tone === "primary" && "text-cb-accent",
+          tone === "active" && "text-cb-teal",
+          tone === "idle" && "text-cb-text",
         )}
       >
         {label}

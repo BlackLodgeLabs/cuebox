@@ -12,6 +12,7 @@ import type {
   ErrorResponse,
   FilmsQueryParams,
   HealthResponse,
+  HomeFeature,
   HistoryQueryParams,
   ImportJobResponse,
   ImportStatusResponse,
@@ -165,6 +166,10 @@ export function getFilms(
   return fetchApi<PaginatedResponse<FilmSummary>>(
     `/films${buildQuery(params)}`,
   );
+}
+
+export function getHomeFeature(): Promise<HomeFeature> {
+  return fetchApi<HomeFeature>("/home/feature");
 }
 
 export function getWatchlistGenres(): Promise<{ data: string[] }> {

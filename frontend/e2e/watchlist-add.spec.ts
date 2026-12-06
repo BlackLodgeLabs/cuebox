@@ -122,6 +122,35 @@ test.describe("watchlist add flow (mocked API)", () => {
   });
 
   test("home shows the daily feature actions without the old hub", async ({ page }) => {
+    const wicker = {
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      title: "The Wicker Man",
+      year: 1973,
+      status: "active",
+      enrichment_status: "ready",
+      runtime: 88,
+      genres: ["Folk horror"],
+      tones: ["dread"],
+      emotional_outcomes: ["unease"],
+      synopsis: "A devout policeman lands on a Hebridean island.",
+      poster_url: null,
+      backdrop_url: null,
+      letterboxd_uri: "https://letterboxd.com/film/the-wicker-man/",
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:00Z",
+    };
+    await page.route(`**${API_PATH_PREFIX}/home/feature**`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          uk_date: "2026-11-27",
+          source: "watchlist",
+          film: wicker,
+          now_playing: [],
+        }),
+      });
+    });
     await page.route(`**${API_PATH_PREFIX}/films?**`, async (route) => {
       const url = new URL(route.request().url());
       const active = url.searchParams.get("status") === "active";

@@ -1,29 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrivalRise } from "@/components/home-arrival";
-import { Icon } from "@/components/icon";
 import { SectionHeader } from "@/components/section-header";
+import { SurpriseReel } from "@/components/surprise-reel";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { WhereToWatchSheet } from "@/components/where-to-watch-sheet";
 import { ErrorState } from "@/components/error-state";
-import { useFilms, useHomeActiveFilms } from "@/hooks/use-films";
 import { useFilmWatchProviders } from "@/hooks/use-watch-providers";
+import { useHomeActiveFilms, useHomeFeature } from "@/hooks/use-films";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { filmDetailLine, firstServiceName } from "@/lib/programme-format";
 import { fillHomeRows, type HomeRowFilm } from "@/lib/home-rows";
-import { surpriseOffset } from "@/lib/surprise-pick";
-import { todayFeatureOffset, ukCalendarDate } from "@/lib/today-feature";
-import type { FilmSummary } from "@/types/api";
+import type { ShuffleFrame } from "@/lib/recommendation-shuffle";
+import { pickSurprise, surprisePool } from "@/lib/surprise-spin";
+import { ukCalendarDate } from "@/lib/today-feature";
+import type { FilmSummary, HomeFeature } from "@/types/api";
 
 const RAIL_LIMIT = 12;
+
+const EYEBROW: Record<Exclude<HomeFeature["source"], "empty">, string> = {
+  services: "Now Playing · from your watchlist and services",
+  watchlist: "Today's feature · from your watchlist",
+};
 
 function toRowFilm(film: FilmSummary): HomeRowFilm {
   return {
@@ -37,33 +37,45 @@ function toRowFilm(film: FilmSummary): HomeRowFilm {
   };
 }
 
+function toFrame(film: FilmSummary): ShuffleFrame {
+  return { filmId: film.id, backdropUrl: film.backdrop_url };
+}
+
 export function HomeScreen() {
   const catalogue = useHomeActiveFilms();
+  const feature = useHomeFeature();
 
-  if (catalogue.isLoading) {
+  if (catalogue.isLoading || feature.isLoading) {
     return (
       <div data-testid="home-loading" className="min-h-[70svh] animate-pulse bg-cb-surface" />
     );
   }
 
-  if (catalogue.isError) {
+  if (catalogue.isError || feature.isError) {
     return (
       <ErrorState
         message="Could not reach the API. Make sure the backend is running."
-        onRetry={() => void catalogue.refetch()}
+        onRetry={() => {
+          void catalogue.refetch();
+          void feature.refetch();
+        }}
       />
     );
   }
 
+  const unwatched = catalogue.data?.films ?? [];
   const total = catalogue.data?.total ?? 0;
-  if (total === 0) {
+  const hero = feature.data?.film ?? null;
+  if (!hero && total === 0) {
     return <EmptyHome />;
   }
 
   return (
     <FilledHome
-      total={total}
-      films={(catalogue.data?.films ?? []).map(toRowFilm)}
+      films={unwatched.map(toRowFilm)}
+      hero={hero}
+      source={feature.data?.source ?? "empty"}
+      pool={surprisePool(feature.data?.now_playing ?? [], unwatched)}
     />
   );
 }
@@ -84,37 +96,36 @@ function EmptyHome() {
   );
 }
 
-function FilledHome({ total, films }: { total: number; films: HomeRowFilm[] }) {
+function FilledHome({
+  films,
+  hero,
+  source,
+  pool,
+}: {
+  films: HomeRowFilm[];
+  hero: FilmSummary | null;
+  source: HomeFeature["source"];
+  pool: FilmSummary[];
+}) {
+  const router = useRouter();
+  const reduced = useReducedMotion();
   const ukDate = ukCalendarDate(new Date());
-  const offset = todayFeatureOffset(total, ukDate);
-  const featureQuery = useFilms(
-    { status: "active", limit: 1, offset },
-    { enabled: total > 0 },
-  );
-  const feature = featureQuery.data?.data[0] ?? null;
   const rows = fillHomeRows(films, ukDate);
-  const [watchOpen, setWatchOpen] = useState(false);
-  const [watchFilmId, setWatchFilmId] = useState<string | null>(null);
-  const [watchFilmTitle, setWatchFilmTitle] = useState<string | undefined>();
-  const [surpriseAt, setSurpriseAt] = useState<number | null>(null);
+  const [spin, setSpin] = useState<FilmSummary | null>(null);
 
-  const openWatch = (filmId: string, title: string) => {
-    setWatchFilmId(filmId);
-    setWatchFilmTitle(title);
-    setWatchOpen(true);
-  };
+  function surprise() {
+    const pick = pickSurprise(pool);
+    if (!pick) return;
+    if (reduced) {
+      router.push(`/watchlist/${pick.id}`);
+      return;
+    }
+    setSpin(pick);
+  }
 
   return (
     <div data-testid="home-screen">
-      <FeatureHero
-        film={feature}
-        loading={featureQuery.isLoading}
-        onWhereToWatch={() => {
-          if (!feature) return;
-          openWatch(feature.id, feature.title);
-        }}
-        onSurprise={() => setSurpriseAt(surpriseOffset(total, offset))}
-      />
+      <FeatureHero film={hero} source={source} poolEmpty={pool.length === 0} onSurprise={surprise} />
 
       {rows.length > 0 ? (
         <div className="space-y-8 px-4 pb-8 pt-8">
@@ -163,32 +174,31 @@ function FilledHome({ total, films }: { total: number; films: HomeRowFilm[] }) {
         </div>
       ) : null}
 
-      <WhereToWatchSheet
-        filmId={watchFilmId}
-        filmTitle={watchFilmTitle}
-        open={watchOpen}
-        onOpenChange={setWatchOpen}
-      />
-      <SurpriseSheet
-        total={total}
-        offset={surpriseAt}
-        avoid={offset}
-        onOffsetChange={setSurpriseAt}
-        onWhereToWatch={openWatch}
-      />
+      {spin ? (
+        <SurpriseReel
+          frames={pool.map(toFrame)}
+          winnerId={spin.id}
+          viewportWidthPx={typeof window === "undefined" ? 390 : window.innerWidth}
+          onDone={() => {
+            const id = spin.id;
+            setSpin(null);
+            router.push(`/watchlist/${id}`);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
 function FeatureHero({
   film,
-  loading,
-  onWhereToWatch,
+  source,
+  poolEmpty,
   onSurprise,
 }: {
   film: FilmSummary | null;
-  loading: boolean;
-  onWhereToWatch: () => void;
+  source: HomeFeature["source"];
+  poolEmpty: boolean;
   onSurprise: () => void;
 }) {
   const providers = useFilmWatchProviders(film?.id ?? "", {
@@ -205,26 +215,35 @@ function FeatureHero({
         service,
       )
     : "";
+  const eyebrow = source === "services" || source === "watchlist" ? EYEBROW[source] : null;
 
   return (
     <section className="relative -mt-[52px] min-h-[70svh]">
+      {film ? (
+        <Link
+          href={`/watchlist/${film.id}`}
+          aria-label={film.title}
+          data-testid="home-feature-link"
+          className="absolute inset-0 z-[1] rounded-none outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-cb-text"
+        >
+          <span className="sr-only">{film.title}</span>
+        </Link>
+      ) : null}
       <div
-        className="absolute inset-0 bg-cb-surface bg-cover bg-center"
-        style={
-          film?.backdrop_url ? { backgroundImage: `url(${film.backdrop_url})` } : undefined
-        }
+        className="pointer-events-none absolute inset-0 bg-cb-surface bg-cover bg-center"
+        style={film?.backdrop_url ? { backgroundImage: `url(${film.backdrop_url})` } : undefined}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-cb-bg via-cb-bg/75 to-cb-bg/20" />
-      <div className="relative z-10 flex min-h-[70svh] w-full max-w-lg flex-col justify-end px-4 pb-2 pt-[68px]">
-        {loading || !film ? (
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-cb-bg via-cb-bg/75 to-cb-bg/20" />
+      <div className="pointer-events-none relative z-10 flex min-h-[70svh] w-full max-w-lg flex-col justify-end px-4 pb-4 pt-[68px]">
+        {!film ? (
           <div className="h-40 animate-pulse rounded-cb bg-cb-surface/40" />
         ) : (
           <>
             <ArrivalRise slot="title" className="space-y-2">
-              <p className="font-ui text-cb-caption text-cb-text">
-                Today&apos;s feature · from your watchlist
-              </p>
-              <h1 className="font-display text-cb-display text-cb-text">{film.title}</h1>
+              {eyebrow ? <p className="font-ui text-cb-caption text-cb-text">{eyebrow}</p> : null}
+              <h1 id="home-feature-title" className="font-display text-cb-display text-cb-text">
+                {film.title}
+              </h1>
               {meta ? (
                 <p className="font-mono text-cb-meta normal-case tracking-normal text-cb-text">
                   {meta}
@@ -235,126 +254,30 @@ function FeatureHero({
                   {film.synopsis}
                 </p>
               ) : null}
-              <Button
-                type="button"
-                size="lg"
-                className="mt-6 h-12 w-full"
-                onClick={onWhereToWatch}
-              >
-                <Icon name="play_arrow" size={18} />
-                Where to watch
-              </Button>
             </ArrivalRise>
-            <ArrivalRise className="mt-3 space-y-3">
-              <Button asChild variant="secondary" size="lg" className="h-12 w-full">
-                <Link href="/recommend">Get a pick for tonight</Link>
-              </Button>
-              <button
-                type="button"
-                onClick={onSurprise}
-                className="mx-auto flex min-h-11 items-center gap-2 px-3 font-ui text-cb-ui font-medium text-cb-text"
-              >
-                <Icon name="shuffle" size={18} />
-                Surprise me
-              </button>
+            <ArrivalRise className="pointer-events-auto relative z-10 mt-5">
+              <div className="grid grid-cols-2 items-stretch gap-3">
+                <Button
+                  asChild
+                  variant="cta"
+                  className="h-auto min-h-14 w-full whitespace-normal px-3 py-3 text-center leading-tight"
+                >
+                  <Link href="/recommend">Get a pick for tonight</Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="teal"
+                  className="h-auto min-h-14 w-full whitespace-normal px-3 py-3 text-center leading-tight"
+                  onClick={onSurprise}
+                  disabled={poolEmpty}
+                >
+                  Surprise me
+                </Button>
+              </div>
             </ArrivalRise>
           </>
         )}
       </div>
     </section>
-  );
-}
-
-function SurpriseSheet({
-  total,
-  offset,
-  avoid,
-  onOffsetChange,
-  onWhereToWatch,
-}: {
-  total: number;
-  offset: number | null;
-  avoid: number;
-  onOffsetChange: (offset: number | null) => void;
-  onWhereToWatch: (filmId: string, title: string) => void;
-}) {
-  const query = useFilms(
-    { status: "active", limit: 1, offset: offset ?? 0 },
-    { enabled: offset !== null && total > 0 },
-  );
-  const film = query.data?.data[0] ?? null;
-  const providers = useFilmWatchProviders(film?.id ?? "", {
-    enabled: offset !== null && Boolean(film?.id),
-  });
-  const service = firstServiceName(providers.data?.categories ?? []);
-  const meta = film
-    ? filmDetailLine(
-        {
-          year: film.year,
-          genres: film.genres ?? [],
-          runtime: film.runtime,
-        },
-        service,
-      )
-    : "";
-
-  return (
-    <Sheet
-      open={offset !== null}
-      onOpenChange={(open) => {
-        if (!open) onOffsetChange(null);
-      }}
-    >
-      <SheetContent side="bottom" className="overflow-y-auto">
-        <SheetHeader className="pr-8 text-left">
-          <SheetDescription>A suggestion from your watchlist</SheetDescription>
-          <SheetTitle className="sr-only">Surprise me</SheetTitle>
-        </SheetHeader>
-        {query.isLoading || !film ? (
-          <div className="h-40 animate-pulse rounded-cb bg-cb-bg" />
-        ) : (
-          <div className="space-y-4">
-            <div
-              className="aspect-video overflow-hidden rounded-cb bg-cb-bg bg-cover bg-center"
-              style={
-                film.backdrop_url
-                  ? { backgroundImage: `url(${film.backdrop_url})` }
-                  : undefined
-              }
-            />
-            <div className="space-y-2">
-              <h2 className="font-display text-cb-title text-cb-text">{film.title}</h2>
-              {meta ? (
-                <p className="font-mono text-cb-meta normal-case tracking-normal text-cb-muted">
-                  {meta}
-                </p>
-              ) : null}
-              {film.synopsis ? (
-                <p className="line-clamp-2 font-ui text-cb-body text-cb-text">{film.synopsis}</p>
-              ) : null}
-            </div>
-            <Button
-              type="button"
-              size="lg"
-              className="h-12 w-full"
-              onClick={() => onWhereToWatch(film.id, film.title)}
-            >
-              <Icon name="play_arrow" size={18} />
-              Where to watch
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              className="h-12 w-full"
-              onClick={() => onOffsetChange(surpriseOffset(total, offset ?? avoid))}
-            >
-              <Icon name="shuffle" size={18} />
-              Another
-            </Button>
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
   );
 }

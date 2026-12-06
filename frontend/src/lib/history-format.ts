@@ -41,20 +41,26 @@ export function historyStubParts(iso: string): {
   };
 }
 
-/** Watched is teal. Unwatched and Archived stay muted. Runner-up watched stays a mark. */
+export type HistoryTagTone = "teal" | "amber" | "neutral";
+
+/** Watched is teal. Runner-up watched is amber. Unwatched and Archived stay neutral. */
+export function historyTagTone(
+  tag: string | null,
+  status: FilmStatus | null,
+): HistoryTagTone {
+  const value = tag ?? status;
+  if (value === "runner_up_watched") return "amber";
+  if (value === "watched") return "teal";
+  return "neutral";
+}
+
 export function historyWatchMark(
   tag: string | null,
   status: FilmStatus | null,
-): { label: string; watched: boolean } {
-  const value = tag ?? status;
-  if (value === "runner_up_watched") {
-    return { label: "Runner-up watched", watched: true };
-  }
-  if (value === "watched") {
-    return { label: "Watched", watched: true };
-  }
-  if (value === "archived") {
-    return { label: "Archived", watched: false };
-  }
-  return { label: "Unwatched", watched: false };
+): { label: string; tone: HistoryTagTone } {
+  const tone = historyTagTone(tag, status);
+  if (tone === "amber") return { label: "Runner-up watched", tone };
+  if (tone === "teal") return { label: "Watched", tone };
+  if ((tag ?? status) === "archived") return { label: "Archived", tone };
+  return { label: "Unwatched", tone };
 }

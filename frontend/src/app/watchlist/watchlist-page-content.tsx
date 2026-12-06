@@ -249,7 +249,7 @@ export function WatchlistPageContent() {
               className={cn(
                 "inline-flex h-9 items-center rounded-cb-pill border px-3 font-ui text-cb-caption",
                 selected
-                  ? "border-cb-text text-cb-text"
+                  ? "border-cb-teal bg-[color-mix(in_srgb,var(--cb-teal)_16%,transparent)] text-cb-teal"
                   : "border-cb-divider text-cb-text",
               )}
               onClick={() => selectTab(item.id)}

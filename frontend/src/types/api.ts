@@ -120,6 +120,14 @@ export interface SimilarFilm extends FilmSummary {
   semantic_line: string | null;
 }
 
+/** Daily home hero. `now_playing` is empty when the hero fell back to the watchlist. */
+export interface HomeFeature {
+  uk_date: string;
+  source: "services" | "watchlist" | "empty";
+  film: FilmSummary | null;
+  now_playing: FilmSummary[];
+}
+
 export interface SetFilmStatusRequest {
   status: FilmStatus;
 }

@@ -89,7 +89,7 @@ export function choiceClass(selected: boolean, size: "chip" | "card"): string {
       ? "inline-flex min-h-11 items-center rounded-cb px-3.5 text-cb-caption"
       : "flex min-h-[72px] w-full items-center justify-between rounded-cb px-4 text-left text-base",
     selected
-      ? "border-cb-text bg-cb-surface text-cb-text"
+      ? "border-cb-teal bg-[color-mix(in_srgb,var(--cb-teal)_22%,#0b0b0b)] text-cb-teal"
       : "border-cb-divider bg-cb-surface text-cb-text",
   );
 }
@@ -177,7 +177,7 @@ export function RecommendQuestionnaire({
         ) : (
           <button
             type="button"
-            className="h-11 px-2 font-ui text-sm font-medium text-cb-text"
+            className="h-11 px-2 font-ui text-sm font-medium text-cb-teal"
             onClick={onSkip}
           >
             Skip
@@ -192,7 +192,7 @@ export function RecommendQuestionnaire({
         aria-label={`Question ${stepIndex + 1} of ${QUESTION_COUNT}`}
         className="mb-2 h-0.5 overflow-hidden rounded-sm bg-cb-divider"
       >
-        <div className="h-full bg-cb-text" style={{ width: `${progress}%` }} />
+        <div className="h-full bg-cb-teal" style={{ width: `${progress}%` }} />
       </div>
 
       <div data-testid="questionnaire-scroll" className="min-h-0 flex-1 overflow-y-auto pb-4 pt-4">
@@ -241,7 +241,7 @@ export function RecommendQuestionnaire({
           <Button
             type="button"
             variant="secondary"
-            className="h-11 w-full font-semibold shadow-none"
+            className="h-11 w-full border-cb-teal font-semibold text-cb-teal shadow-none"
             onClick={onNext}
             disabled={submitting || needsChoice}
           >
