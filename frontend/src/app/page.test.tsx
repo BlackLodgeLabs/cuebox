@@ -4,30 +4,42 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import { createQueryWrapper } from "@/test/query-wrapper";
 
-const { useFilmsMock, useHomeActiveFilmsMock, useFilmWatchProvidersMock } = vi.hoisted(() => ({
-  useFilmsMock: vi.fn(),
-  useHomeActiveFilmsMock: vi.fn(),
-  useFilmWatchProvidersMock: vi.fn(),
-}));
+const { useHomeFeatureMock, useHomeActiveFilmsMock, useFilmWatchProvidersMock, pushMock, reducedMotion } =
+  vi.hoisted(() => ({
+    useHomeFeatureMock: vi.fn(),
+    useHomeActiveFilmsMock: vi.fn(),
+    useFilmWatchProvidersMock: vi.fn(),
+    pushMock: vi.fn(),
+    reducedMotion: { current: true },
+  }));
 
 vi.mock("next/link", () => ({
   default: ({
     children,
     href,
     className,
+    ...props
   }: {
     children: React.ReactNode;
     href: string;
     className?: string;
-  }) => (
-    <a href={href} className={className}>
+  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a href={href} className={className} {...props}>
       {children}
     </a>
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/hooks/use-reduced-motion", () => ({
+  useReducedMotion: () => reducedMotion.current,
+}));
+
 vi.mock("@/hooks/use-films", () => ({
-  useFilms: (...args: unknown[]) => useFilmsMock(...args),
+  useHomeFeature: () => useHomeFeatureMock(),
   useHomeActiveFilms: () => useHomeActiveFilmsMock(),
 }));
 
@@ -42,7 +54,6 @@ vi.mock("@/lib/today-feature", async () => {
   return {
     ...actual,
     ukCalendarDate: () => "2026-11-27",
-    todayFeatureOffset: () => 1,
   };
 });
 
@@ -74,20 +85,6 @@ const wicker = {
   status: "active",
 };
 
-function filmResponse(offset: number) {
-  const film = offset === 1 ? lamb : wicker;
-  return {
-    data: {
-      data: [film],
-      pagination: { total: 2, limit: 1, offset, has_more: false },
-    },
-    isLoading: false,
-    isSuccess: true,
-    isError: false,
-    refetch: vi.fn(),
-  };
-}
-
 function renderHome() {
   const { Wrapper } = createQueryWrapper();
   return render(
@@ -100,9 +97,11 @@ function renderHome() {
 describe("Home", () => {
   afterEach(() => {
     cleanup();
-    useFilmsMock.mockReset();
+    useHomeFeatureMock.mockReset();
     useHomeActiveFilmsMock.mockReset();
     useFilmWatchProvidersMock.mockReset();
+    pushMock.mockReset();
+    reducedMotion.current = true;
     document.body.style.pointerEvents = "";
     vi.restoreAllMocks();
   });
@@ -115,9 +114,18 @@ describe("Home", () => {
       isSuccess: true,
       refetch: vi.fn(),
     });
-    useFilmsMock.mockImplementation((params?: { offset?: number }) =>
-      filmResponse(params?.offset ?? 0),
-    );
+    useHomeFeatureMock.mockReturnValue({
+      data: {
+        uk_date: "2026-11-27",
+        source: "services",
+        film: lamb,
+        now_playing: [lamb, wicker],
+      },
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      refetch: vi.fn(),
+    });
     useFilmWatchProvidersMock.mockReturnValue({
       data: {
         categories: [
@@ -141,24 +149,27 @@ describe("Home", () => {
     });
   }
 
-  it("shows one daily feature, the night's actions, and rows from the fill rule", () => {
+  it("shows Now Playing, a clickable hero, and the two night actions side by side", () => {
     readyCatalogue();
     renderHome();
 
-    expect(useFilmsMock).toHaveBeenCalledWith(
-      { status: "active", limit: 1, offset: 1 },
-      { enabled: true },
-    );
     expect(screen.getByRole("heading", { name: "Lamb" })).toBeInTheDocument();
-    expect(screen.getByText("Today's feature · from your watchlist")).toBeInTheDocument();
+    expect(screen.getByText("Now Playing · from your watchlist and services")).toBeInTheDocument();
+    expect(screen.getByTestId("home-feature-link")).toHaveAttribute("href", "/watchlist/lamb");
+    expect(screen.getByTestId("home-feature-link").className).toMatch(/focus-visible:outline/);
     expect(screen.getByText("2021 · Drama · 106m · Prime Video")).toBeInTheDocument();
     expect(
       screen.getByText("A childless couple adopt something that isn't quite a lamb."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Get a pick for tonight" })).toHaveAttribute(
-      "href",
-      "/recommend",
-    );
+    const pick = screen.getByRole("link", { name: "Get a pick for tonight" });
+    const surprise = screen.getByRole("button", { name: "Surprise me" });
+    expect(pick).toHaveAttribute("href", "/recommend");
+    expect(pick.className).toContain("bg-cb-accent");
+    expect(pick.className).toContain("shadow-cta-glow");
+    expect(surprise.className).toContain("bg-cb-teal");
+    expect(surprise.className).toContain("shadow-teal-glow");
+    expect(pick.parentElement?.className).toContain("grid-cols-2");
+    expect(screen.queryByRole("button", { name: "Where to watch" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "See all" }).map((link) => link.getAttribute("href"))).toEqual([
       "/watchlist?genres=Horror,Folk%20horror",
       "/watchlist?genres=Drama",
@@ -169,21 +180,26 @@ describe("Home", () => {
     expect(screen.queryByText(/\d+ films/i)).not.toBeInTheDocument();
   });
 
-  it("opens Where to watch in a sheet with the locked timings", async () => {
-    const user = userEvent.setup();
+  it("uses the old feature copy when nothing is on a service", () => {
     readyCatalogue();
+    useHomeFeatureMock.mockReturnValue({
+      data: {
+        uk_date: "2026-11-27",
+        source: "watchlist",
+        film: wicker,
+        now_playing: [],
+      },
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      refetch: vi.fn(),
+    });
     renderHome();
-
-    await user.click(screen.getByRole("button", { name: "Where to watch" }));
-
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("data-open-ms", "800");
-    expect(dialog).toHaveAttribute("data-close-ms", "700");
-    expect(screen.getByRole("heading", { name: "Where to watch" })).toBeInTheDocument();
-    expect(screen.getByText("Prime Video")).toBeInTheDocument();
+    expect(screen.getByText("Today's feature · from your watchlist")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The Wicker Man" })).toBeInTheDocument();
   });
 
-  it("opens Surprise me on another watchlist film and Another moves on", async () => {
+  it("opens a random Now Playing film immediately when motion is reduced", async () => {
     const user = userEvent.setup();
     vi.spyOn(Math, "random").mockReturnValue(0);
     readyCatalogue();
@@ -191,15 +207,8 @@ describe("Home", () => {
 
     await user.click(screen.getByRole("button", { name: "Surprise me" }));
 
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("data-open-ms", "800");
-    expect(dialog).toHaveAttribute("data-close-ms", "700");
-    expect(screen.getByText("A suggestion from your watchlist")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "The Wicker Man" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Another" }));
-    expect(screen.queryByRole("heading", { name: "The Wicker Man" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { name: "Lamb" }).length).toBeGreaterThan(0);
+    expect(pushMock).toHaveBeenCalledWith("/watchlist/lamb");
+    expect(screen.queryByTestId("surprise-reel")).not.toBeInTheDocument();
   });
 
   it("offers import when the active watchlist is empty", () => {
@@ -210,11 +219,11 @@ describe("Home", () => {
       isSuccess: true,
       refetch: vi.fn(),
     });
-    useFilmsMock.mockReturnValue({
-      data: undefined,
+    useHomeFeatureMock.mockReturnValue({
+      data: { uk_date: "2026-11-27", source: "empty", film: null, now_playing: [] },
       isLoading: false,
-      isSuccess: false,
       isError: false,
+      isSuccess: true,
       refetch: vi.fn(),
     });
     useFilmWatchProvidersMock.mockReturnValue({
@@ -237,6 +246,13 @@ describe("Home", () => {
       data: undefined,
       isLoading: false,
       isError: true,
+      isSuccess: false,
+      refetch: vi.fn(),
+    });
+    useHomeFeatureMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
       isSuccess: false,
       refetch: vi.fn(),
     });

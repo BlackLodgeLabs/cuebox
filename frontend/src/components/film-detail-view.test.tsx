@@ -244,30 +244,50 @@ describe("FilmDetailView", () => {
     expect(screen.getByRole("link", { name: /watchlist/i })).toHaveAttribute("href", href);
   });
 
-  it("puts Trailer, an amber Watch, Watched?, and More on the bottom bar", () => {
+  it("puts Watch, Watched?, IMDb, and More on the bottom bar", () => {
     render(
       <FilmDetailView film={readyFilm} onStatusTransition={vi.fn()} />,
     );
 
-    expect(screen.getByRole("button", { name: "Trailer" })).toBeInTheDocument();
-    const watch = screen.getByRole("button", { name: "Watch" });
+    const bar = screen.getByTestId("film-action-bar");
+    const names = within(bar).getAllByRole("button").map((node) => node.textContent);
+    expect(names[0]).toContain("Watch");
+    expect(names[1]).toContain("Watched?");
+    expect(names.at(-1)).toContain("More");
+    expect(within(bar).queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    const watch = within(bar).getByRole("button", { name: "Watch" });
     expect(watch.className).toContain("cb-press");
     expect(watch.querySelector(".shadow-glow")).not.toBeNull();
     expect(watch.querySelector(".bg-cb-accent")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Watched?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
+    expect(watch.querySelector(".text-cb-accent")).not.toBeNull();
+    expect(within(bar).getByRole("button", { name: "More" }).querySelector(".text-cb-text")).not.toBeNull();
+    const imdb = within(bar).getByRole("link", { name: "IMDb" });
+    expect(imdb).toHaveAttribute("href", "https://www.imdb.com/title/tt2024544");
+    expect(imdb).toHaveAttribute("target", "_blank");
+    expect(imdb).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    const frame = screen.getByTitle("12 Years a Slave trailer");
+    expect(frame).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/official");
+    expect(frame).toHaveAttribute("loading", "lazy");
   });
 
-  it("hides Trailer when the film has none", () => {
+  it("hides the trailer and the IMDb link when the film has neither", () => {
     browse.trailerUrl = null;
-    render(<FilmDetailView film={readyFilm} />);
-    expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    render(
+      <FilmDetailView
+        film={{ ...readyFilm, metadata: { ...metadata, imdb_id: null } }}
+      />,
+    );
+    const bar = screen.getByTestId("film-action-bar");
+    expect(within(bar).queryByRole("link", { name: "IMDb" })).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/trailer/i)).not.toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Watch" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
-  it("hides Trailer when the provider request fails", () => {
+  it("hides the trailer when the provider request fails", () => {
     browse.trailerError = true;
     render(<FilmDetailView film={readyFilm} />);
-    expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/trailer/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/provider/i)).not.toBeInTheDocument();
   });
 

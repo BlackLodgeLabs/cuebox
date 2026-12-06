@@ -223,23 +223,23 @@ export function HistoryTicket({
             </span>
           )}
         </div>
-        <div className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-3">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-3">
+          <p className="line-clamp-2 min-w-0 font-display text-cb-card leading-5 text-cb-text">
+            {item.winner_title}
+          </p>
+          {year ? <p className="font-mono text-cb-meta text-cb-muted">{year}</p> : null}
           <span
+            data-history-status=""
+            data-tone={mark.tone}
             className={cn(
-              "absolute right-2.5 top-2.5 rounded border px-1.5 py-[3px] font-mono text-[9px] uppercase tracking-[0.06em]",
-              mark.watched
-                ? "border-cb-text/45 text-cb-text"
-                : "border-cb-divider text-cb-muted",
+              "self-start rounded border px-1.5 py-[3px] font-mono text-[9px] uppercase tracking-[0.06em]",
+              mark.tone === "teal" && "border-cb-teal text-cb-teal",
+              mark.tone === "amber" && "border-cb-accent text-cb-accent",
+              mark.tone === "neutral" && "border-cb-divider text-cb-muted",
             )}
           >
             {mark.label}
           </span>
-          <p className="line-clamp-2 pr-16 font-display text-cb-card leading-5 text-cb-text">
-            {item.winner_title}
-          </p>
-          {year ? (
-            <p className="mt-0.5 pr-16 font-mono text-cb-meta text-cb-muted">{year}</p>
-          ) : null}
           {item.preference_summary ? (
             <p className="mt-1.5 line-clamp-2 font-ui text-xs leading-4 text-cb-muted">
               {item.preference_summary}

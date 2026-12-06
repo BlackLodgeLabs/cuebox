@@ -140,10 +140,12 @@ describe("WhereToWatchSection", () => {
     expect(names[0]).toBe("Prime Video");
     expect(names.indexOf("Sky Store")).toBeGreaterThan(names.indexOf("Netflix"));
     const ready = screen.getByRole("heading", { name: "Ready to play" });
-    expect(ready.nextElementSibling?.className).toContain("bg-cb-text");
-    for (const node of screen.getAllByText("Rent")) {
-      expect(node.className).not.toContain("text-cb-teal");
-    }
+    expect(ready.nextElementSibling?.className).toContain("bg-cb-teal");
+    const offers = document.querySelectorAll("[data-offer-label]");
+    const rent = Array.from(offers).find((node) => node.textContent === "Rent");
+    const stream = Array.from(offers).find((node) => node.textContent === "Stream");
+    expect(rent?.className).toContain("text-cb-teal");
+    expect(stream?.className).toContain("text-cb-teal");
     expect(screen.getByText("Others")).toBeInTheDocument();
     expect(screen.getByText("My services")).toBeInTheDocument();
   });

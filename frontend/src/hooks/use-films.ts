@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getFilm, getFilms, getFilmTrailer, getReviewRequired, getSimilarFilms, getTmdbFilm, getWatchlistGenres, getWatchReviewRequired, getPendingReviewCount, rematchFilm, searchTmdb, searchTmdbGlobal, addToWatchlist, setFilmStatus, completeWatchReview, cancelWatchReview, createFilmWatch, updateFilmWatch, deleteFilmWatch } from "@/lib/api-client";
+import { getFilm, getFilms, getFilmTrailer, getHomeFeature, getReviewRequired, getSimilarFilms, getTmdbFilm, getWatchlistGenres, getWatchReviewRequired, getPendingReviewCount, rematchFilm, searchTmdb, searchTmdbGlobal, addToWatchlist, setFilmStatus, completeWatchReview, cancelWatchReview, createFilmWatch, updateFilmWatch, deleteFilmWatch } from "@/lib/api-client";
 import type { FilmsQueryParams, FilmStatus, FilmSummary, ReviewRequiredQueryParams, TmdbSearchParams, CompleteWatchReviewRequest, CreateWatchRequest, UpdateWatchRequest } from "@/types/api";
 import { useToastOnError } from "@/hooks/use-toast-on-error";
 
@@ -263,6 +263,13 @@ export function useHomeActiveFilms() {
   return useQuery({
     queryKey: ["films", "home-active"],
     queryFn: loadActiveWatchlist,
+  });
+}
+
+export function useHomeFeature() {
+  return useQuery({
+    queryKey: ["home", "feature"],
+    queryFn: getHomeFeature,
   });
 }
 

@@ -48,6 +48,19 @@ const catalogueFilm = {
 const addedFilmId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 async function stubHomePresence(page: import("@playwright/test").Page) {
+  await page.route(`**${API_PATH_PREFIX}/home/feature**`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        uk_date: "2026-11-27",
+        source: "watchlist",
+        film: localActive,
+        now_playing: [],
+      }),
+    });
+  });
+
   await page.route(`**${API_PATH_PREFIX}/films?status=active**`, async (route) => {
     await route.fulfill({
       status: 200,

@@ -43,7 +43,12 @@ describe("RecommendQuestionnaire defaults", () => {
       "true",
     );
     expect(screen.queryByText("Pick one to continue")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(next).toBeEnabled();
+    expect(next.className).toContain("border-cb-teal");
+    expect(next.className).toContain("text-cb-teal");
+    expect(screen.getByRole("button", { name: "Skip" }).className).toContain("text-cb-teal");
+    expect(screen.getByRole("button", { name: /≤ 120 minutes/ }).className).toContain("border-cb-teal");
   });
 
   it("asks for a choice and disables Next when nothing is selected", () => {

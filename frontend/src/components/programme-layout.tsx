@@ -223,7 +223,12 @@ export function ProgrammeLayout({
       ) : null}
 
       <SettleItem index={settleIndex++} settle={settle}>
-        <Button variant="secondary" size="lg" className="w-full font-semibold shadow-none" asChild>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="w-full border-cb-teal font-semibold text-cb-teal shadow-none"
+          asChild
+        >
           <Link href={`/watchlist/${session.winner.film_id}`}>View your pick</Link>
         </Button>
       </SettleItem>

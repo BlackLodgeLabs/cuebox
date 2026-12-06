@@ -15,6 +15,10 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-cb-accent font-semibold text-cb-ink shadow-glow hover:bg-cb-accent/90 motion-reduce:shadow-none",
+        cta:
+          "bg-cb-accent font-semibold text-cb-ink shadow-cta-glow hover:bg-cb-accent/90 motion-reduce:shadow-none",
+        teal:
+          "bg-cb-teal font-semibold text-cb-ink shadow-teal-glow hover:bg-cb-teal/90 motion-reduce:shadow-none",
         destructive:
           "bg-cb-danger text-cb-text hover:bg-cb-danger/90",
         outline:
@@ -47,7 +51,8 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, style, ...props }, ref) => {
-    const amber = variant == null || variant === "default"
+    const amber =
+      variant == null || variant === "default" || variant === "cta" || variant === "teal"
     const press = pressMotion(useReducedMotion())
     const Comp = asChild ? Slot : "button"
     return (

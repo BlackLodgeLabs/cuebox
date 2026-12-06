@@ -9,8 +9,8 @@
   --cb-surface: #171717;
   --cb-text: #f3ede4;
   --cb-muted: #a39e96;
-  --cb-accent: #e07a28; /* amber — the only colour that may glow */
-  --cb-teal: #2a9a94; /* Saved, links, the active tab, and ticks. Always flat. */
+  --cb-accent: #e07a28; /* amber — primary actions, and the Cue glow */
+  --cb-teal: #2a9a94; /* Saved, links, the active tab, ticks, and the restored redesign marks. */
   --cb-divider: #2a2a2a;
   --cb-ink: #0b0b0b; /* text on amber */
   --cb-danger: #c75b4a; /* delete / destructive */
@@ -19,6 +19,9 @@
   /* Effects */
   --cb-glow: 0 0 18px rgba(224, 122, 40, 0.5);
   --cb-glow-reco: 0 0 18px rgba(224, 122, 40, 0.45);
+  /* Home CTAs. Surprise me is the one teal glow; Craig's round 3 asks for it. */
+  --cb-glow-cta: 0 0 22px rgba(224, 122, 40, 0.45);
+  --cb-glow-teal: 0 0 22px rgba(42, 154, 148, 0.45);
 
   /* Radius */
   --cb-radius: 12px; /* default: buttons, fields, chips, search, toasts */
@@ -165,6 +168,8 @@
     --cb-ease-out: linear;
     --cb-glow: none;
     --cb-glow-reco: none;
+    --cb-glow-cta: none;
+    --cb-glow-teal: none;
   }
 }
 

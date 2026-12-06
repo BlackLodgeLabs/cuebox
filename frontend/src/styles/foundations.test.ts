@@ -88,7 +88,8 @@ describe("Cuebox foundations", () => {
       for (const line of text.split("\n")) {
         const glow = /glow|box-shadow|shadow-/.test(line);
         const teal = /2a9a94|42\s*,\s*154\s*,\s*148/i.test(line);
-        if (glow && teal) {
+        // Surprise me is the one teal glow Craig asked for on the home CTAs.
+        if (glow && teal && !line.includes("--cb-glow-teal")) {
           hits.push(`${path.relative(frontendRoot, file)}: ${line.trim()}`);
         }
       }

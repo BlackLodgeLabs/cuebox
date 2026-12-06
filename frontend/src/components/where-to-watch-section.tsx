@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFilmWatchProviders } from "@/hooks/use-watch-providers";
 import { ApiClientError } from "@/lib/api-client";
 import { splitWatchProviders } from "@/lib/watch-services";
+import { cn } from "@/lib/utils";
 import type { WatchProviderCategory, WatchProviderItem } from "@/types/api";
 
 interface WhereToWatchSectionProps {
@@ -47,7 +48,17 @@ function ProviderRow({
           {categoryLabel} · {countryCode}
         </p>
       </div>
-      <span className="font-mono text-cb-meta uppercase text-cb-muted">{categoryLabel}</span>
+      <span
+        data-offer-label=""
+        className={cn(
+          "font-mono text-cb-meta uppercase",
+          categoryLabel === "Rent" || categoryLabel === "Buy" || categoryLabel === "Stream"
+            ? "text-cb-teal"
+            : "text-cb-muted",
+        )}
+      >
+        {categoryLabel}
+      </span>
     </li>
   );
 }
@@ -66,7 +77,7 @@ function ProviderGroups({
         <div className="space-y-1">
           <p className="font-mono text-cb-meta uppercase text-cb-muted">My services</p>
           <h3 className="font-display text-cb-section leading-none">Ready to play</h3>
-          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-text" />
+          <span aria-hidden className="mt-1.5 block h-0.5 w-7 bg-cb-teal" />
           <ul>
             {mine.map((provider) => (
               <ProviderRow

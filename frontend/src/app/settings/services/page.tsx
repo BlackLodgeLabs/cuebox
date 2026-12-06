@@ -107,7 +107,7 @@ export default function MyServicesPage() {
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-cb border px-3 py-2 font-ui text-cb-caption",
                   isSelected
-                    ? "border-cb-text bg-cb-surface text-cb-text"
+                    ? "border-cb-teal bg-cb-surface text-cb-teal"
                     : "border-cb-divider bg-cb-surface text-cb-muted",
                 )}
               >

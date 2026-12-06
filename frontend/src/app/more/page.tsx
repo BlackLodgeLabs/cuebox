@@ -77,6 +77,20 @@ export default function MorePage() {
           </Link>
         ))}
       </nav>
+
+      <footer className="flex items-center gap-3 pt-2">
+        <img
+          src="/logos/tmdb-long.svg"
+          alt="The Movie Database (TMDB)"
+          width={140}
+          height={12}
+          className="h-5 w-auto shrink-0"
+        />
+        <p className="font-ui text-[12px] leading-4 text-cb-muted">
+          This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
+          approved by TMDB.
+        </p>
+      </footer>
     </div>
   );
 }
