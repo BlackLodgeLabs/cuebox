@@ -32,7 +32,7 @@ function PosterPlaceholder({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-cb-sm bg-cb-surface text-label-md text-cb-muted",
+        "flex shrink-0 items-center justify-center rounded-cb-sm bg-cb-surface text-label-md text-cb-muted",
         size === "fill" && "absolute inset-0",
         dims.className,
         className,
@@ -95,7 +95,7 @@ export function FilmPoster({
   }
 
   return (
-    <span className={cn("relative inline-block", dims.className)}>
+    <span className={cn("relative inline-block shrink-0", dims.className)}>
       {skeleton}
       <Image
         src={src}

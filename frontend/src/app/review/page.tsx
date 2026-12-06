@@ -97,13 +97,13 @@ export default function ReviewPage() {
 
               return (
                 <Card key={film.review_id} className="bg-cb-surface">
-                  <CardHeader className="flex flex-row gap-4">
+                  <CardHeader className="flex flex-row items-start gap-4">
                     <FilmPoster
                       src={film.candidate_payload.poster_url}
                       alt={film.candidate_payload.title}
                       size="sm"
                     />
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <CardTitle>
                         {isLetterboxdReview ? (
                           <>
@@ -226,9 +226,9 @@ export default function ReviewPage() {
                   })
                 }
               >
-                <CardHeader className="flex flex-row gap-4">
+                <CardHeader className="flex flex-row items-start gap-4">
                   <FilmPoster src={film.poster_url} alt={film.title} size="sm" />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <CardTitle>
                       {film.title}
                       {film.year ? ` (${film.year})` : ""}

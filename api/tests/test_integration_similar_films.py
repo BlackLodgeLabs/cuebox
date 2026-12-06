@@ -35,6 +35,7 @@ def _seed_film(
     watchlist: str = "active",
     embedding: list[float] | None = None,
     semantic_summary: str | None = None,
+    synopsis: str | None = None,
     tmdb_id: int | None = None,
 ):
     suffix = uuid.uuid4().hex[:8]
@@ -54,6 +55,7 @@ def _seed_film(
             tmdb_id=tmdb_id,
             director="Director",
             metadata_source="tmdb",
+            synopsis=synopsis,
         )
     if semantic_summary is not None:
         semantic_profile_repository.upsert(
@@ -114,7 +116,8 @@ def test_similar_returns_active_watchlist_films_by_closeness(integration_client,
         job.id,
         title="Near Film",
         embedding=_vector(0, secondary=(1, 0.2)),
-        semantic_summary="A rain-soaked noir about loyalty.",
+        semantic_summary="Murder Mystery 2 follows married couple Nick and Audrey as the film blends humor with mystery.",
+        synopsis="After their honeymoon, Nick and Audrey Spitz become the prime suspects in a kidnapping.",
         tmdb_id=60302,
     )
     far = _seed_film(
@@ -160,9 +163,15 @@ def test_similar_returns_active_watchlist_films_by_closeness(integration_client,
     assert str(removed.id) not in ids
     assert str(pending.id) not in ids
     assert body[0]["title"] == "Near Film"
-    assert body[0]["semantic_line"] == "A rain-soaked noir about loyalty."
+    assert body[0]["synopsis"] == (
+        "After their honeymoon, Nick and Audrey Spitz become the prime suspects in a kidnapping."
+    )
+    assert body[0]["semantic_line"] == (
+        "Murder Mystery 2 follows married couple Nick and Audrey as the film blends humor with mystery."
+    )
     assert body[0]["tmdb_id"] == 60302
     assert body[1]["semantic_line"] is None
+    assert body[1]["synopsis"] is None
 
     limited = integration_client.get(f"/api/v1/films/{source.id}/similar?limit=1")
     assert limited.status_code == 200

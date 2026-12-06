@@ -21,7 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFilmTrailer, useSimilarFilms } from "@/hooks/use-films";
 import { CommunityScoreChip } from "@/components/community-score";
-import { closeToThisFilms } from "@/lib/close-to-this";
+import { closeToThisFilms, closeToThisSynopsis } from "@/lib/close-to-this";
 import { communityScores } from "@/lib/community-scores";
 import { resolveFilmBack } from "@/lib/film-back";
 import { filmMetaLine, runtimeLabel } from "@/lib/programme-format";
@@ -517,34 +517,40 @@ export function FilmDetailView({
           {neighbours.length > 0 && (
             <DetailSection kicker="If you liked this" title="Close to this on your watchlist">
               <ul className="space-y-4">
-                {neighbours.map((neighbour) => (
-                  <li key={neighbour.id}>
-                    <Link href={`/watchlist/${neighbour.id}`} className="flex gap-3">
-                      <FilmPoster
-                        src={neighbour.poster_url}
-                        alt=""
-                        size="sm"
-                        className="shrink-0"
-                      />
-                      <span className="min-w-0">
-                        <span className="block font-display text-cb-card leading-none">
-                          {neighbour.title}
+                {neighbours.map((neighbour) => {
+                  const synopsis = closeToThisSynopsis(neighbour);
+                  return (
+                    <li key={neighbour.id}>
+                      <Link
+                        href={`/watchlist/${neighbour.id}`}
+                        className="flex items-start gap-3 rounded-cb outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cb-bg"
+                      >
+                        <span
+                          data-testid="close-to-poster"
+                          className="relative block h-24 w-16 shrink-0 overflow-hidden rounded-cb-sm"
+                        >
+                          <FilmPoster src={neighbour.poster_url} alt="" size="fill" />
                         </span>
-                        <span className="mt-1 block font-mono text-[12px] text-cb-muted">
-                          {filmMetaLine([
-                            neighbour.year ? String(neighbour.year) : null,
-                            runtimeLabel(neighbour.runtime),
-                          ])}
-                        </span>
-                        {neighbour.semantic_line && (
-                          <span className="mt-1 block line-clamp-1 font-ui text-cb-caption text-cb-muted">
-                            {neighbour.semantic_line}
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-display text-cb-card leading-none">
+                            {neighbour.title}
                           </span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                          <span className="mt-1 block font-mono text-[12px] text-cb-muted">
+                            {filmMetaLine([
+                              neighbour.year ? String(neighbour.year) : null,
+                              runtimeLabel(neighbour.runtime),
+                            ])}
+                          </span>
+                          {synopsis ? (
+                            <span className="mt-1 block font-ui text-cb-caption leading-[18px] text-cb-muted">
+                              {synopsis}
+                            </span>
+                          ) : null}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </DetailSection>
           )}

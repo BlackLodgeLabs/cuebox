@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeToThisFilms } from "@/lib/close-to-this";
+import { closeToThisFilms, closeToThisSynopsis } from "@/lib/close-to-this";
 import type { SimilarFilm } from "@/types/api";
 
 function film(status: SimilarFilm["status"], title: string): SimilarFilm {
@@ -38,5 +38,28 @@ describe("closeToThisFilms", () => {
 
   it("is empty when the film is not on the watchlist", () => {
     expect(closeToThisFilms([film("active", "The Witch")], false)).toEqual([]);
+  });
+});
+
+describe("closeToThisSynopsis", () => {
+  const official =
+    "In 1630, a Puritan family settles in New England and unravels under suspicion of witchcraft.";
+  const generated =
+    "Murder Mystery 2 follows married couple Nick and Audrey as the film blends humor with mystery.";
+
+  it("prefers the official TMDB synopsis over the generated line", () => {
+    expect(
+      closeToThisSynopsis({ synopsis: `  ${official}  `, semantic_line: generated }),
+    ).toBe(official);
+  });
+
+  it("falls back to the generated line when no synopsis is stored", () => {
+    expect(closeToThisSynopsis({ synopsis: "   ", semantic_line: generated })).toBe(generated);
+    expect(closeToThisSynopsis({ synopsis: null, semantic_line: generated })).toBe(generated);
+  });
+
+  it("hides the line when both texts are blank", () => {
+    expect(closeToThisSynopsis({ synopsis: null, semantic_line: "  " })).toBeNull();
+    expect(closeToThisSynopsis({})).toBeNull();
   });
 });

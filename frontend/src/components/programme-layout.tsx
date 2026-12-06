@@ -265,7 +265,7 @@ export function ProgrammeLayout({
                     frame
                     className="h-24 w-16 shrink-0 rounded-cb-sm bg-cb-surface object-cover"
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-display text-[20px] font-bold leading-[22px] text-cb-text">
                       {film.title}
                     </h3>

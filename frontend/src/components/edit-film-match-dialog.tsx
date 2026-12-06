@@ -154,7 +154,7 @@ export function EditFilmMatchDialog({
                 type="button"
                 onClick={() => setSelected(result)}
                 className={cn(
-                  "flex w-full gap-3 rounded border p-3 text-left transition-colors",
+                  "flex w-full items-start gap-3 rounded border p-3 text-left transition-colors",
                   isSelected
                     ? "border-cb-text bg-cb-surface text-cb-text"
                     : "border-cb-divider hover:border-cb-muted",

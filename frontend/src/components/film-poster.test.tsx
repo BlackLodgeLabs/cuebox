@@ -47,6 +47,14 @@ describe("FilmPoster", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it("keeps a fixed width so a flex row cannot squash it", () => {
+    render(<FilmPoster src={null} alt="Missing" size="sm" />);
+    const placeholder = screen.getByText("NO POSTER");
+    expect(placeholder.className).toContain("shrink-0");
+    expect(placeholder.className).toContain("w-[80px]");
+    expect(placeholder.className).toContain("h-[120px]");
+  });
+
   it("renders an image when src is valid", () => {
     render(
       <FilmPoster
