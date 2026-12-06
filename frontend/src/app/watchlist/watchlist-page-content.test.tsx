@@ -278,10 +278,102 @@ describe("WatchlistPageContent", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Sort by Date added" }));
+    expect(screen.queryByRole("option", { name: /Date watched/ })).not.toBeInTheDocument();
     await user.click(await screen.findByRole("option", { name: /Rating/ }));
     expect(String(mockReplace.mock.calls.at(-1)?.[0])).toBe(
       "/watchlist?sort=rating&sort_dir=desc",
     );
+  });
+
+  it("defaults the Watched pill to Date watched, newest first", async () => {
+    searchParams = new URLSearchParams("tab=watched");
+    renderPage();
+
+    expect(await screen.findByText("2 watched")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sort by Date watched" })).toHaveTextContent(
+      "Date watched",
+    );
+    expect(mockGetFilms).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "watched",
+        sort: "watched_at",
+        sort_dir: "desc",
+        limit: 18,
+        offset: 0,
+      }),
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("shows Date watched in the sort sheet only on the Watched pill", async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams("tab=watched");
+    renderPage();
+    await screen.findByText("2 watched");
+
+    await user.click(screen.getByRole("button", { name: "Sort by Date watched" }));
+    const dateWatched = await screen.findByRole("option", { name: /Date watched/ });
+    expect(dateWatched).toHaveAttribute("aria-selected", "true");
+    expect(dateWatched).toHaveTextContent("Newest first");
+    expect(screen.getByRole("option", { name: /Date added/ })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+
+    await user.click(screen.getByRole("option", { name: /Date added/ }));
+    expect(String(mockReplace.mock.calls.at(-1)?.[0])).toBe(
+      "/watchlist?tab=watched&sort=created_at&sort_dir=desc",
+    );
+  });
+
+  it("drops an explicit Date watched query because it is the Watched default", async () => {
+    searchParams = new URLSearchParams("tab=watched&sort=watched_at&sort_dir=desc");
+    renderPage();
+    await screen.findByText("2 watched");
+
+    expect(mockGetFilms).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "watched", sort: "watched_at", sort_dir: "desc" }),
+    );
+    expect(mockReplace).toHaveBeenCalledWith("/watchlist?tab=watched");
+  });
+
+  it("resets a Watched-only sort when leaving the Watched pill", async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams("tab=watched");
+    renderPage();
+    await screen.findByText("2 watched");
+
+    await user.click(screen.getByRole("tab", { name: "Archived" }));
+    expect(String(mockReplace.mock.calls.at(-1)?.[0])).toBe("/watchlist?tab=archived");
+
+    mockReplace.mockClear();
+    await user.click(screen.getByRole("tab", { name: "Unwatched" }));
+    expect(String(mockReplace.mock.calls.at(-1)?.[0])).toBe("/watchlist");
+  });
+
+  it("keeps an explicit shared sort across pills and drops Date watched from other pills", async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams("tab=watched&sort=title&sort_dir=asc&genres=Horror");
+    renderPage();
+    await screen.findByText("2 watched");
+    expect(screen.getByRole("button", { name: "Sort by Title" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Unwatched" }));
+    expect(String(mockReplace.mock.calls.at(-1)?.[0])).toBe(
+      "/watchlist?sort=title&sort_dir=asc&genres=Horror",
+    );
+
+    cleanup();
+    mockReplace.mockClear();
+    mockGetFilms.mockClear();
+    searchParams = new URLSearchParams("sort=watched_at&sort_dir=desc");
+    renderPage();
+    await screen.findByText("239 unwatched");
+    expect(screen.getByRole("button", { name: "Sort by Date added" })).toBeInTheDocument();
+    expect(mockGetFilms).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active", sort: "created_at", sort_dir: "desc" }),
+    );
+    expect(mockReplace).toHaveBeenCalledWith("/watchlist");
   });
 
   it("says when a view is empty", async () => {

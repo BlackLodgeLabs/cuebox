@@ -8,12 +8,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { WATCHLIST_SORTS, type WatchlistSort } from "@/lib/watchlist-sort";
+import type { WatchlistSort } from "@/lib/watchlist-sort";
 
 interface WatchlistSortSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   value: WatchlistSort;
+  options: readonly WatchlistSort[];
   onSelect: (sort: WatchlistSort) => void;
 }
 
@@ -21,6 +22,7 @@ export function WatchlistSortSheet({
   open,
   onOpenChange,
   value,
+  options,
   onSelect,
 }: WatchlistSortSheetProps) {
   return (
@@ -33,7 +35,7 @@ export function WatchlistSortSheet({
           </SheetDescription>
         </SheetHeader>
         <div role="listbox" aria-label="Sort by">
-          {WATCHLIST_SORTS.map((option) => {
+          {options.map((option) => {
             const selected =
               option.sort === value.sort && option.sortDir === value.sortDir;
             return (

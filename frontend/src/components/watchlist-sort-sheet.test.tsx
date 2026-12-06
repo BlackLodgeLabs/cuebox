@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WatchlistSortSheet } from "@/components/watchlist-sort-sheet";
-import { WATCHLIST_SORTS } from "@/lib/watchlist-sort";
+import { defaultWatchlistSort, watchlistSortsFor } from "@/lib/watchlist-sort";
 
 describe("WatchlistSortSheet", () => {
   afterEach(() => {
@@ -15,7 +15,8 @@ describe("WatchlistSortSheet", () => {
       <WatchlistSortSheet
         open
         onOpenChange={vi.fn()}
-        value={WATCHLIST_SORTS[0]}
+        value={defaultWatchlistSort("active")}
+        options={watchlistSortsFor("active")}
         onSelect={vi.fn()}
       />,
     );
@@ -33,6 +34,28 @@ describe("WatchlistSortSheet", () => {
     expect(screen.getByRole("option", { name: /Runtime/ })).toHaveTextContent("Shortest first");
     expect(screen.getByRole("option", { name: /Rating/ })).toHaveTextContent("Highest first");
     expect(screen.getByRole("option", { name: /Rating/ })).toHaveAttribute("aria-selected", "false");
+    expect(screen.queryByRole("option", { name: /Date watched/ })).not.toBeInTheDocument();
+  });
+
+  it("offers Date watched, newest first, only when that row is in the options", () => {
+    render(
+      <WatchlistSortSheet
+        open
+        onOpenChange={vi.fn()}
+        value={defaultWatchlistSort("watched")}
+        options={watchlistSortsFor("watched")}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const selected = screen.getByRole("option", { name: /Date watched/ });
+    expect(selected).toHaveAttribute("aria-selected", "true");
+    expect(selected).toHaveTextContent("Newest first");
+    expect(screen.getByRole("option", { name: /Date added/ })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getAllByRole("option")).toHaveLength(6);
   });
 
   it("chooses runtime, shortest first, and closes", async () => {
@@ -43,7 +66,8 @@ describe("WatchlistSortSheet", () => {
       <WatchlistSortSheet
         open
         onOpenChange={onOpenChange}
-        value={WATCHLIST_SORTS[0]}
+        value={defaultWatchlistSort("active")}
+        options={watchlistSortsFor("active")}
         onSelect={onSelect}
       />,
     );
