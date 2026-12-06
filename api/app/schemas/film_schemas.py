@@ -91,6 +91,11 @@ class TmdbFilmResponse(BaseModel):
     status: str | None = None
 
 
+class FilmCastMember(BaseModel):
+    name: str
+    character: str | None = None
+
+
 class FilmMetadataBlock(BaseModel):
     tmdb_id: int | None = None
     imdb_id: str | None = None
@@ -102,6 +107,9 @@ class FilmMetadataBlock(BaseModel):
     original_language: str | None = None
     country: str | None = None
     director: str | None = None
+    writers: list[str] = Field(default_factory=list)
+    cast: list[FilmCastMember] = Field(default_factory=list)
+    studios: list[str] = Field(default_factory=list)
     tmdb_rating: float | None = None
     rotten_tomatoes_score: int | None = None
     letterboxd_rating: float | None = None

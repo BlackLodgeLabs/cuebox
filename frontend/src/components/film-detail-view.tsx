@@ -28,7 +28,13 @@ import { filmMetaLine, runtimeLabel } from "@/lib/programme-format";
 import { useInAppBackTarget } from "@/lib/use-in-app-back";
 import { youtubeNocookieEmbed } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
-import type { FilmDetail, FilmStatus, FilmWatch, WatchlistTab } from "@/types/api";
+import type {
+  FilmDetail,
+  FilmMetadataBlock,
+  FilmStatus,
+  FilmWatch,
+  WatchlistTab,
+} from "@/types/api";
 
 interface FilmDetailViewProps {
   film: FilmDetail;
@@ -43,6 +49,42 @@ interface FilmDetailViewProps {
 
 const LETTERBOXD_UNKNOWN_DATE = "1984-09-28";
 const SYNOPSIS_PREVIEW = 180;
+const METADATA_WRITER_LIMIT = 8;
+const METADATA_CAST_LIMIT = 5;
+const METADATA_STUDIO_LIMIT = 3;
+
+function trimmed(value: string | null | undefined): string {
+  return value?.trim() ?? "";
+}
+
+function metadataFacts(metadata: FilmMetadataBlock): { label: string; value: string }[] {
+  const writers = (metadata.writers ?? [])
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .slice(0, METADATA_WRITER_LIMIT);
+  const castNames = (metadata.cast ?? [])
+    .map((member) => member.name.trim())
+    .filter(Boolean)
+    .slice(0, METADATA_CAST_LIMIT);
+  const studios = (metadata.studios ?? [])
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .slice(0, METADATA_STUDIO_LIMIT);
+  const facts: { label: string; value: string }[] = [];
+  const director = trimmed(metadata.director);
+  if (director) facts.push({ label: "Director", value: director });
+  if (writers.length === 1) facts.push({ label: "Writer", value: writers[0] });
+  if (writers.length > 1) facts.push({ label: "Writers", value: writers.join(", ") });
+  if (castNames.length) facts.push({ label: "Main cast", value: castNames.join(", ") });
+  if (studios.length) facts.push({ label: "Studio", value: studios.join(", ") });
+  const originalTitle = trimmed(metadata.original_title);
+  if (originalTitle) facts.push({ label: "Original title", value: originalTitle });
+  const language = trimmed(metadata.original_language);
+  if (language) facts.push({ label: "Language", value: language.toUpperCase() });
+  const country = trimmed(metadata.country);
+  if (country) facts.push({ label: "Country", value: country });
+  return facts;
+}
 
 function statusKicker(status: FilmStatus): string {
   if (status === "watched" || status === "pending_watch_review") return "Watched";
@@ -176,6 +218,7 @@ export function FilmDetailView({
   const watches = film.watches ?? [];
   const loggedWatches = watches.filter((watch) => !watch.is_pending);
   const metadata = film.metadata;
+  const facts = metadata ? metadataFacts(metadata) : [];
   const semantic = film.semantic_profile;
   const isEnriching = film.enrichment_status === "enriching";
   const trailer = useFilmTrailer(film.id);
@@ -372,29 +415,19 @@ export function FilmDetailView({
               </div>
             </div>
           ) : null}
-          {metadata && (metadata.original_title || metadata.original_language || metadata.country) && (
-            <DetailSection kicker="Details" title="Metadata">
-              <dl className="space-y-3">
-                {metadata.original_title && (
-                  <div>
-                    <dt className="font-mono text-cb-meta uppercase text-cb-muted">Original title</dt>
-                    <dd className="font-ui text-cb-body">{metadata.original_title}</dd>
-                  </div>
-                )}
-                {metadata.original_language && (
-                  <div>
-                    <dt className="font-mono text-cb-meta uppercase text-cb-muted">Language</dt>
-                    <dd className="font-ui text-cb-body">{metadata.original_language.toUpperCase()}</dd>
-                  </div>
-                )}
-                {metadata.country && (
-                  <div>
-                    <dt className="font-mono text-cb-meta uppercase text-cb-muted">Country</dt>
-                    <dd className="font-ui text-cb-body">{metadata.country}</dd>
-                  </div>
-                )}
-              </dl>
-            </DetailSection>
+          {facts.length > 0 && (
+            <div data-testid="overview-metadata">
+              <DetailSection kicker="Details" title="Metadata">
+                <dl className="space-y-3">
+                  {facts.map((fact) => (
+                    <div key={fact.label}>
+                      <dt className="font-mono text-cb-meta uppercase text-cb-muted">{fact.label}</dt>
+                      <dd className="line-clamp-3 break-words font-ui text-cb-body">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </DetailSection>
+            </div>
           )}
           {showTaste && tasteScores && (
             <DetailSection kicker="Taste profile" title="How it feels">

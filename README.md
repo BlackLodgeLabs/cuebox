@@ -91,6 +91,16 @@ bash scripts/deploy-update.sh --skip-pull
 
 Database migrations run automatically when the API container starts (`alembic upgrade head`). If you still see missing-column errors after deploy, check `docker compose logs api`.
 
+### Writers, cast, and studio
+
+Films enriched before those fields existed have NULL `writers`, `cast`, and `studios`. Opening a film fills the gap in the background (the page you just opened stays fast; the next open shows the names). To fill the library in one pass:
+
+```bash
+docker compose -p cuebox-dev exec api python -m app.backfill_credits
+```
+
+The command is safe to re-run. It skips films with no TMDB id, waits 0.4 seconds between TMDB requests, and writes only columns that are still NULL. Ratings, the match, and any value already stored (including a user edit or an empty list from an earlier fetch) are left alone. It logs progress and keeps going if one film fails. `TMDB_API_KEY` must be set in the API container's environment.
+
 ### Rollback
 
 If an update breaks the app:

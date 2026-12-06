@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppError, conflict, not_found
 from app.database.enums import EnrichmentStatus, FilmStatus, ReviewStatus, ReviewType
 from app.database.models import Film
-from app.providers.tmdb import TMDB_SEARCH_PAGE_SIZE, TmdbClient, TmdbMovieDetails, TmdbSearchResult
+from app.providers.tmdb import (
+    TMDB_SEARCH_PAGE_SIZE,
+    TmdbClient,
+    TmdbMovieDetails,
+    TmdbSearchResult,
+    credit_column_values,
+)
 from app.repositories import (
     film_metadata_repository,
     film_repository,
@@ -452,6 +458,7 @@ class MetadataService:
             original_language=details.original_language,
             country=details.country,
             director=details.director,
+            **credit_column_values(details),
             tmdb_rating=_stored_tmdb_rating(details),
             rotten_tomatoes_score=rt_score,
             poster_url=TmdbClient.poster_url(details.poster_path),

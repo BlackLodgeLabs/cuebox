@@ -134,6 +134,11 @@ export interface SetFilmStatusRequest {
 
 export type WatchlistTab = "active" | "watched" | "archived";
 
+export interface FilmCastMember {
+  name: string;
+  character: string | null;
+}
+
 export interface FilmMetadataBlock {
   tmdb_id: number | null;
   imdb_id: string | null;
@@ -145,6 +150,9 @@ export interface FilmMetadataBlock {
   original_language: string | null;
   country: string | null;
   director: string | null;
+  writers: string[];
+  cast: FilmCastMember[];
+  studios: string[];
   tmdb_rating: number | null;
   rotten_tomatoes_score: number | null;
   letterboxd_rating: number | null;

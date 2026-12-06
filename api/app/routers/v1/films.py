@@ -40,6 +40,7 @@ from app.schemas.film_schemas import (
 )
 from app.schemas.recommendations import RuntimePreference
 from app.schemas.watch_providers import FilmWatchProvidersResponse
+from app.services.credits_fill import credits_missing, fill_missing_credits
 from app.services.enrichment_pipeline import run_semantic_pipeline_for_film
 from app.schemas.watch_review_schemas import (
     CompleteWatchReviewRequest,
@@ -489,10 +490,15 @@ def set_film_status(
 @router.get("/{film_id}", response_model=FilmDetail)
 def get_film(
     film_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    provider_service: ProviderService = Depends(get_provider_service),
 ) -> FilmDetail:
     film = film_repository.get_by_id_with_relations(db, film_id)
     if film is None:
         raise not_found("Film")
     watches = film_watch_repository.list_all_for_film(db, film_id)
+    metadata = film.metadata_
+    if metadata is not None and credits_missing(metadata):
+        background_tasks.add_task(fill_missing_credits, film.id, provider_service)
     return film_to_detail(film, watches=watches)

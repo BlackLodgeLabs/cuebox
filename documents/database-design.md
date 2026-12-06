@@ -183,6 +183,9 @@ CREATE TABLE film_metadata (
     original_language       CHAR(2),
     country                 TEXT,
     director                TEXT,
+    writers                 JSONB,
+    "cast"                  JSONB,
+    studios                 JSONB,
     tmdb_rating             NUMERIC(3, 1),
     rotten_tomatoes_score   SMALLINT,
     letterboxd_rating       NUMERIC(3, 2),
@@ -194,6 +197,8 @@ CREATE TABLE film_metadata (
     updated_at              TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
+
+`writers`, `"cast"`, and `studios` are nullable on purpose. The quotes on `cast` are required because CAST is a reserved word in PostgreSQL. The API field is still `cast`. NULL means the column has not been fetched. A JSON array, including `[]`, means it was fetched or edited and must not be overwritten by the backfill or the film-detail fill. `writers` is an array of names. `cast` is an array of `{name, character}` objects (`character` may be null). `studios` is an array of production-company names.
 
 **Constraints**
 

@@ -92,6 +92,15 @@ const metadata: FilmMetadataBlock = {
   original_language: "en",
   country: "US",
   director: "Steve McQueen",
+  writers: ["John Ridley"],
+  cast: [
+    { name: "Chiwetel Ejiofor", character: "Solomon Northup" },
+    { name: "Michael Fassbender", character: "Edwin Epps" },
+    { name: "Lupita Nyong'o", character: "Patsey" },
+    { name: "Sarah Paulson", character: "Mistress Epps" },
+    { name: "Benedict Cumberbatch", character: "William Ford" },
+  ],
+  studios: ["Fox Searchlight Pictures", "Regency Enterprises"],
   tmdb_rating: 7.9,
   rotten_tomatoes_score: 95,
   letterboxd_rating: 4.2,
@@ -601,5 +610,99 @@ describe("FilmDetailView", () => {
       <FilmDetailView film={{ ...readyFilm, enrichment_status: "enriching" }} />,
     );
     expect(screen.getByText("Updating metadata…")).toBeInTheDocument();
+  });
+
+  it("shows director, writer, main cast, and studio with the other metadata", () => {
+    render(<FilmDetailView film={readyFilm} />);
+
+    const block = screen.getByTestId("overview-metadata");
+    expect(within(block).getByText("Director")).toBeInTheDocument();
+    expect(within(block).getByText("Steve McQueen")).toBeInTheDocument();
+    expect(within(block).getByText("Writer")).toBeInTheDocument();
+    expect(within(block).getByText("John Ridley")).toBeInTheDocument();
+    expect(within(block).queryByText("Writers")).not.toBeInTheDocument();
+    expect(within(block).getByText("Main cast")).toBeInTheDocument();
+    const cast = within(block).getByText(
+      "Chiwetel Ejiofor, Michael Fassbender, Lupita Nyong'o, Sarah Paulson, Benedict Cumberbatch",
+    );
+    expect(cast).toHaveClass("line-clamp-3", "font-ui", "text-cb-body");
+    expect(within(block).queryByText(/Solomon Northup/)).not.toBeInTheDocument();
+    expect(within(block).getByText("Studio")).toBeInTheDocument();
+    expect(within(block).queryByText("Studios")).not.toBeInTheDocument();
+    expect(
+      within(block).getByText("Fox Searchlight Pictures, Regency Enterprises"),
+    ).toBeInTheDocument();
+    expect(within(block).getByText("Original title")).toBeInTheDocument();
+    expect(within(block).getByText("Language")).toBeInTheDocument();
+    expect(within(block).getByText("EN")).toBeInTheDocument();
+    expect(within(block).getByText("Country")).toBeInTheDocument();
+    expect(within(block).getByText("US")).toBeInTheDocument();
+    expect(within(block).getByText("Metadata")).toHaveClass("font-display", "text-cb-section");
+    expect(within(block).getByText("Details")).toHaveClass(
+      "font-mono",
+      "text-cb-meta",
+      "uppercase",
+      "text-cb-muted",
+    );
+  });
+
+  it("pluralises writers and hides empty metadata rows", () => {
+    render(
+      <FilmDetailView
+        film={{
+          ...readyFilm,
+          metadata: {
+            ...metadata,
+            director: "  ",
+            writers: ["John Ridley", "Craig Borten", "Melisa Wallack"],
+            cast: [
+              ...metadata.cast,
+              { name: "Paul Dano", character: "Tibeats" },
+            ],
+            studios: ["Fox Searchlight Pictures"],
+            original_title: "",
+            country: null,
+          },
+        }}
+      />,
+    );
+
+    const block = screen.getByTestId("overview-metadata");
+    expect(within(block).queryByText("Director")).not.toBeInTheDocument();
+    expect(within(block).getByText("Writers")).toBeInTheDocument();
+    expect(
+      within(block).getByText("John Ridley, Craig Borten, Melisa Wallack"),
+    ).toBeInTheDocument();
+    expect(within(block).queryByText("Writer")).not.toBeInTheDocument();
+    expect(within(block).queryByText("Paul Dano")).not.toBeInTheDocument();
+    expect(within(block).getByText("Studio")).toBeInTheDocument();
+    expect(within(block).getByText("Fox Searchlight Pictures")).toBeInTheDocument();
+    expect(within(block).queryByText("Original title")).not.toBeInTheDocument();
+    expect(within(block).queryByText("Country")).not.toBeInTheDocument();
+    expect(within(block).getByText("Language")).toBeInTheDocument();
+  });
+
+  it("hides the metadata block when every row is empty", () => {
+    render(
+      <FilmDetailView
+        film={{
+          ...readyFilm,
+          metadata: {
+            ...metadata,
+            director: null,
+            writers: [],
+            cast: [{ name: "  ", character: "Nobody" }],
+            studios: [],
+            original_title: null,
+            original_language: null,
+            country: null,
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByTestId("overview-metadata")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Metadata" })).not.toBeInTheDocument();
+    expect(screen.getByText("In the antebellum United States…")).toBeInTheDocument();
   });
 });
