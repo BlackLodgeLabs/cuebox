@@ -195,7 +195,13 @@ export function RecommendQuestionnaire({
         <div className="h-full bg-cb-teal" style={{ width: `${progress}%` }} />
       </div>
 
-      <div data-testid="questionnaire-scroll" className="min-h-0 flex-1 overflow-y-auto pb-4 pt-4">
+      <div
+        data-testid="questionnaire-scroll"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto pb-4 pt-4",
+          step.id === "genres" && "cb-scroll-y",
+        )}
+      >
         <h1 className="mb-5 font-display text-[32px] font-bold leading-9 tracking-[-0.01em]">
           {step.question}
         </h1>
@@ -211,7 +217,7 @@ export function RecommendQuestionnaire({
       </div>
 
       {stepError ? (
-        <p className="pt-3 font-ui text-sm text-cb-danger" role="alert">
+        <p className="pt-3 font-ui text-cb-caption text-cb-danger" role="alert">
           {stepError}
         </p>
       ) : null}
@@ -357,7 +363,9 @@ function StepBody({
         })}
       </div>
       {value ? null : (
-        <p className="mt-4 font-ui text-[13px] text-cb-muted">Pick one to continue</p>
+        <p className="mt-4 font-ui text-cb-caption text-cb-danger" role="alert">
+          Pick one to continue
+        </p>
       )}
     </div>
   );

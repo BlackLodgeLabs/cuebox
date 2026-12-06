@@ -204,6 +204,18 @@
   height: 0;
 }
 
+/* Genre list: keep overflow and keyboard focus, hide the native bar. */
+.cb-scroll-y {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cb-scroll-y::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .material-symbols-outlined {
   font-family: var(--font-material-symbols), sans-serif;
   font-feature-settings: "liga";
@@ -278,6 +290,10 @@
 [data-sonner-toaster].cb-toaster [data-sonner-toast][data-type="error"] {
   border-color: var(--cb-danger);
   box-shadow: none;
+}
+
+[data-sonner-toaster].cb-toaster [data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--cb-danger);
 }
 
 @layer components {

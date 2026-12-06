@@ -146,6 +146,12 @@ describe("ProgrammeLayout fresh pick", () => {
 
     const view = screen.getByRole("link", { name: "View your pick" });
     expect(view).toHaveAttribute("href", "/watchlist/witch");
+    const pick = screen.getByRole("link", { name: "The Witch" });
+    expect(pick).toHaveAttribute("href", "/watchlist/witch");
+    expect(pick.className).toContain("focus-visible:ring-2");
+    const runner = screen.getByRole("link", { name: "Lamb" });
+    expect(runner).toHaveAttribute("href", "/watchlist/lamb");
+    expect(runner.className).toContain("focus-visible:ring-2");
 
     const lamb = screen.getByRole("heading", { level: 3, name: "Lamb" }).closest("li");
     expect(lamb?.querySelector("img")).toHaveAttribute("src", LAMB_POSTER);

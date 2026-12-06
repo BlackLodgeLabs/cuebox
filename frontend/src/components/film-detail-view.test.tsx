@@ -2,10 +2,24 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilmDetailView } from "@/components/film-detail-view";
+import { noteInAppLocation, resetInAppTrail } from "@/lib/in-app-history";
 import type { FilmDetail, FilmMetadataBlock, SimilarFilm } from "@/types/api";
+
+const backMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ back: backMock, push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/watchlist/film-1",
+  useSearchParams: () => new URLSearchParams(navigationSearch),
+}));
+
+let navigationSearch = "";
 
 afterEach(() => {
   cleanup();
+  backMock.mockReset();
+  navigationSearch = "";
+  resetInAppTrail();
 });
 
 const browse = vi.hoisted(() => ({
@@ -239,9 +253,27 @@ describe("FilmDetailView", () => {
       watchlistTab: undefined,
       href: "/watchlist?tab=archived",
     },
-  ])("back link: $name", ({ film, watchlistTab, href }) => {
+  ])("deep link without history falls back to Home: $name", ({ film, watchlistTab }) => {
     render(<FilmDetailView film={film} watchlistTab={watchlistTab} />);
-    expect(screen.getByRole("link", { name: /watchlist/i })).toHaveAttribute("href", href);
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/");
+  });
+
+  it("uses a from param when the film was opened without in-app history", () => {
+    navigationSearch = "from=/history/night-1";
+    render(<FilmDetailView film={readyFilm} />);
+    expect(screen.getByRole("link", { name: "Back to History" })).toHaveAttribute(
+      "href",
+      "/history/night-1",
+    );
+  });
+
+  it("goes back through in-app history and names the previous screen", async () => {
+    noteInAppLocation("/recommend/results/session-1");
+    const user = userEvent.setup();
+    render(<FilmDetailView film={readyFilm} />);
+    const back = screen.getByRole("button", { name: /Tonight.s programme/ });
+    await user.click(back);
+    expect(backMock).toHaveBeenCalledOnce();
   });
 
   it("puts Watch, Watched?, IMDb, and More on the bottom bar", () => {
@@ -305,11 +337,11 @@ describe("FilmDetailView", () => {
     render(<FilmDetailView film={readyFilm} />);
     const header = screen.getByTestId("film-sticky-header");
     expect(header.className).toContain("sticky");
-    expect(within(header).getByRole("link", { name: /watchlist/i })).toBeInTheDocument();
+    expect(within(header).getByRole("link", { name: "Back to Home" })).toBeInTheDocument();
     const title = within(header).getByText("12 Years a Slave");
     expect(title.className).toContain("min-w-0");
     expect(title.className).toContain("truncate");
-    expect(screen.getAllByRole("link", { name: /back to watchlist/i })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Back to Home" })).toHaveLength(1);
   });
 
   it("opens create from Watched? while a review is still pending", async () => {
@@ -433,7 +465,7 @@ describe("FilmDetailView", () => {
     expect(sheet).toHaveAttribute("data-open-ms", "800");
     expect(sheet).toHaveAttribute("data-dismiss-px", "120");
 
-    await user.click(within(sheet).getByRole("button", { name: "Archive" }));
+    await user.click(within(sheet).getByRole("button", { name: "Archive film" }));
     expect(onStatusTransition).toHaveBeenCalledWith("archived");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
@@ -444,29 +476,36 @@ describe("FilmDetailView", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("keeps Letterboxd, TMDB, and IMDb in the More sheet", async () => {
+  it("orders the More sheet and keeps Letterboxd there, not beside the scores", async () => {
     const user = userEvent.setup();
     render(<FilmDetailView film={readyFilm} />);
-    expect(screen.getByRole("link", { name: /open in letterboxd/i })).toHaveAttribute(
-      "href",
-      "https://boxd.it/2D2e",
-    );
+    expect(screen.queryByRole("link", { name: /open in letterboxd/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "More" }));
     const sheet = await screen.findByRole("dialog", { name: "More" });
-
-    expect(within(sheet).getByRole("link", { name: /open in letterboxd/i })).toHaveAttribute(
+    const menu = within(sheet).getByTestId("film-more-menu");
+    const labels = Array.from(menu.querySelectorAll("button, a")).map((node) =>
+      (node.textContent ?? "").replace(/^(delete|archive|tune|open_in_new)/, "").trim(),
+    );
+    expect(labels).toEqual([
+      "Remove from watchlist",
+      "Archive film",
+      "Edit TMDB match",
+      "Open in TMDB",
+      "Open in Letterboxd",
+    ]);
+    expect(within(menu).getByRole("link", { name: /open in letterboxd/i })).toHaveAttribute(
       "href",
       "https://boxd.it/2D2e",
     );
-    expect(screen.getByRole("link", { name: /open in tmdb/i })).toHaveAttribute(
+    expect(within(menu).getByRole("link", { name: /open in tmdb/i })).toHaveAttribute(
       "href",
       "https://www.themoviedb.org/movie/76203",
     );
-    expect(screen.getByRole("link", { name: /open in imdb/i })).toHaveAttribute(
-      "href",
-      "https://www.imdb.com/title/tt2024544",
-    );
+    expect(within(menu).queryByRole("link", { name: /open in imdb/i })).not.toBeInTheDocument();
+    const remove = within(menu).getByRole("button", { name: "Remove from watchlist" });
+    expect(remove.className).toContain("text-cb-danger");
+    expect(remove.querySelector(".text-cb-danger")).not.toBeNull();
   });
 
   it("shows Close to this for unwatched watchlist films only", async () => {
@@ -506,13 +545,46 @@ describe("FilmDetailView", () => {
     expect(emptyCopy.closest("[class*='rounded']")).toBeNull();
     expect(screen.queryByRole("heading", { name: /^overview$/i })).not.toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: /open in letterboxd/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /open in letterboxd/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
       within(await screen.findByRole("dialog", { name: "More" })).getByRole("link", {
         name: /open in letterboxd/i,
       }),
     ).toBeInTheDocument();
+  });
+
+  it("opens the log flow from Watched on a date-unknown unrated history card", async () => {
+    const user = userEvent.setup();
+    render(
+      <FilmDetailView
+        film={{
+          ...readyFilm,
+          status: "watched",
+          watches: [
+            {
+              id: "watch-blank",
+              score: null,
+              watched_at: "1984-09-28",
+              notes: null,
+              source: "letterboxd_import",
+              is_pending: false,
+              created_at: "2024-01-01T00:00:00Z",
+              updated_at: "2024-01-01T00:00:00Z",
+            },
+          ],
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("tab", { name: "You" }));
+    expect(screen.getByText("Date unknown")).toBeInTheDocument();
+    expect(screen.getByText("Unrated")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Watched" }));
+    expect(screen.getByRole("dialog", { name: "Review sheet" })).toHaveAttribute(
+      "data-mode",
+      "create",
+    );
   });
 
   it.each([

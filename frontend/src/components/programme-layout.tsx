@@ -159,7 +159,11 @@ export function ProgrammeLayout({
       <SettleItem index={settleIndex++} settle={settle}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="whitespace-nowrap font-display text-cb-title leading-[1.05] tracking-[-0.02em]">
+            <h1
+              id="programme-heading"
+              tabIndex={-1}
+              className="whitespace-nowrap font-display text-cb-title leading-[1.05] tracking-[-0.02em] outline-none"
+            >
               {title}
             </h1>
             <span
@@ -189,6 +193,11 @@ export function ProgrammeLayout({
         aria-label="Your pick"
         className="relative h-[220px] overflow-hidden rounded-cb bg-cb-surface"
       >
+        <Link
+          href={`/watchlist/${session.winner.film_id}`}
+          aria-label={session.winner.title}
+          className="block h-full rounded-cb outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cb-bg"
+        >
         <Still
           src={session.winner.backdrop_url}
           className="h-full w-full object-cover object-[center_40%]"
@@ -214,6 +223,7 @@ export function ProgrammeLayout({
             <FilmMeta film={session.winner} service={winnerService} />
           </div>
         </SettleItem>
+        </Link>
       </article>
 
       {why ? (
@@ -244,10 +254,12 @@ export function ProgrammeLayout({
               const meta = filmDetailLine(film);
               const synopsis = film.synopsis?.trim() ?? "";
               return (
-                <li
-                  key={film.film_id}
-                  className="flex gap-4 border-b border-cb-divider py-4"
-                >
+                <li key={film.film_id} className="border-b border-cb-divider">
+                  <Link
+                    href={`/watchlist/${film.film_id}`}
+                    aria-label={film.title}
+                    className="flex gap-4 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cb-bg"
+                  >
                   <Still
                     src={film.poster_url}
                     frame
@@ -269,6 +281,7 @@ export function ProgrammeLayout({
                       <p className="font-ui text-xs leading-4 text-cb-muted">{service}</p>
                     ) : null}
                   </div>
+                  </Link>
                 </li>
               );
             })}

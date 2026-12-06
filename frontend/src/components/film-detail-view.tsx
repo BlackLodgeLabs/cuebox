@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EditFilmMatchDialog } from "@/components/edit-film-match-dialog";
 import { FilmPoster } from "@/components/film-poster";
 import { Icon } from "@/components/icon";
@@ -22,7 +23,9 @@ import { useFilmTrailer, useSimilarFilms } from "@/hooks/use-films";
 import { CommunityScoreChip } from "@/components/community-score";
 import { closeToThisFilms } from "@/lib/close-to-this";
 import { communityScores } from "@/lib/community-scores";
+import { resolveFilmBack } from "@/lib/film-back";
 import { filmMetaLine, runtimeLabel } from "@/lib/programme-format";
+import { useInAppBackTarget } from "@/lib/use-in-app-back";
 import { youtubeNocookieEmbed } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 import type { FilmDetail, FilmStatus, FilmWatch, WatchlistTab } from "@/types/api";
@@ -147,7 +150,6 @@ function Synopsis({ text }: { text: string }) {
 export function FilmDetailView({
   film,
   autoOpenEditMatch = false,
-  watchlistTab,
   onStatusTransition,
   onRemove,
   isStatusPending = false,
@@ -162,6 +164,14 @@ export function FilmDetailView({
   const [review, setReview] = useState<
     { mode: "create" } | { mode: "edit"; watch: FilmWatch } | null
   >(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const previousPath = useInAppBackTarget(pathname);
+  const back = resolveFilmBack({
+    previousPath,
+    fromParam: searchParams.get("from"),
+  });
 
   const watches = film.watches ?? [];
   const loggedWatches = watches.filter((watch) => !watch.is_pending);
@@ -194,20 +204,16 @@ export function FilmDetailView({
     return () => observer.disconnect();
   }, []);
 
-  const backTab =
-    watchlistTab ??
-    (film.status === "watched" || film.status === "pending_watch_review"
-      ? "watched"
-      : film.status === "archived"
-        ? "archived"
-        : "active");
-  const backHref = backTab === "active" ? "/watchlist" : `/watchlist?tab=${backTab}`;
-
   const enrichmentPending = !metadata && !semantic;
+  const blankWatch =
+    loggedWatches.length > 0 &&
+    loggedWatches.every(
+      (watch) => formatWatchDate(watch) === "Date unknown" && watch.score == null,
+    );
 
   function openLoggedWatch() {
-    if (watchedLabel === "Watched?") {
-      setReview({ mode: "create" });
+    if (watchedLabel === "Watched?" || blankWatch) {
+      logAnotherWatch();
       return;
     }
     setTab("you");
@@ -242,16 +248,30 @@ export function FilmDetailView({
           compact ? "border-b border-cb-divider bg-cb-bg" : "bg-transparent",
         )}
       >
-        <Link
-          href={backHref}
-          aria-label="Back to watchlist"
-          className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
-            !compact && "rounded-cb bg-black/45",
-          )}
-        >
-          <Icon name="arrow_back" size={22} />
-        </Link>
+        {back.mode === "history" ? (
+          <button
+            type="button"
+            aria-label={`Back to ${back.label}`}
+            onClick={() => router.back()}
+            className={cn(
+              "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
+              !compact && "rounded-cb bg-black/45",
+            )}
+          >
+            <Icon name="arrow_back" size={22} />
+          </button>
+        ) : (
+          <Link
+            href={back.href}
+            aria-label={`Back to ${back.label}`}
+            className={cn(
+              "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
+              !compact && "rounded-cb bg-black/45",
+            )}
+          >
+            <Icon name="arrow_back" size={22} />
+          </Link>
+        )}
         <p
           aria-hidden={compact ? undefined : true}
           className={cn(
@@ -306,25 +326,13 @@ export function FilmDetailView({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
-        {scores.length > 0 ? (
-          <div className="flex items-center gap-4" data-testid="community-scores">
-            {scores.map((score) => (
-              <CommunityScoreChip key={score.source} score={score} />
-            ))}
-          </div>
-        ) : (
-          <span />
-        )}
-        <a
-          href={film.letterboxd_uri}
-          target="_blank"
-          rel="noreferrer"
-          className="shrink-0 font-ui text-cb-caption text-cb-teal hover:underline"
-        >
-          Open in Letterboxd
-        </a>
-      </div>
+      {scores.length > 0 ? (
+        <div className="flex items-center gap-4 px-4 py-2.5" data-testid="community-scores">
+          {scores.map((score) => (
+            <CommunityScoreChip key={score.source} score={score} />
+          ))}
+        </div>
+      ) : null}
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList
@@ -581,10 +589,20 @@ export function FilmDetailView({
           <SheetHeader className="sr-only">
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-col">
+          <div className="flex flex-col" data-testid="film-more-menu">
+            <SheetAction
+              icon="delete"
+              label="Remove from watchlist"
+              danger
+              disabled={isStatusPending}
+              onClick={() => {
+                setMoreOpen(false);
+                onRemove?.();
+              }}
+            />
             <SheetAction
               icon="archive"
-              label="Archive"
+              label="Archive film"
               disabled={isStatusPending}
               onClick={() => {
                 setMoreOpen(false);
@@ -599,25 +617,6 @@ export function FilmDetailView({
                 setEditOpen(true);
               }}
             />
-            <SheetAction
-              icon="delete"
-              label="Remove from watchlist"
-              danger
-              disabled={isStatusPending}
-              onClick={() => {
-                setMoreOpen(false);
-                onRemove?.();
-              }}
-            />
-            <a
-              href={film.letterboxd_uri}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-11 items-center gap-3 font-ui text-cb-ui text-cb-text"
-            >
-              <Icon name="open_in_new" size={18} />
-              Open in Letterboxd
-            </a>
             {metadata?.tmdb_id != null && (
               <a
                 href={`https://www.themoviedb.org/movie/${metadata.tmdb_id}`}
@@ -629,17 +628,15 @@ export function FilmDetailView({
                 Open in TMDB
               </a>
             )}
-            {metadata?.imdb_id && (
-              <a
-                href={`https://www.imdb.com/title/${metadata.imdb_id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex min-h-11 items-center gap-3 font-ui text-cb-ui text-cb-text"
-              >
-                <Icon name="open_in_new" size={18} />
-                Open in IMDb
-              </a>
-            )}
+            <a
+              href={film.letterboxd_uri}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-11 items-center gap-3 font-ui text-cb-ui text-cb-text"
+            >
+              <Icon name="open_in_new" size={18} />
+              Open in Letterboxd
+            </a>
           </div>
         </SheetContent>
       </Sheet>
@@ -725,7 +722,7 @@ function SheetAction({
         danger ? "text-cb-danger" : "text-cb-text",
       )}
     >
-      <Icon name={icon} size={18} />
+      <Icon name={icon} size={18} className={danger ? "text-cb-danger" : undefined} />
       {label}
     </button>
   );

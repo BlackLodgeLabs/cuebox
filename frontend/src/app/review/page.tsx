@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FilmPoster } from "@/components/film-poster";
 import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -60,7 +61,7 @@ export default function ReviewPage() {
 
   if (matchFilms.length === 0 && watchFilms.length === 0) {
     return (
-      <div className="mx-auto max-w-lg space-y-6">
+      <PageContainer className="space-y-6">
         <OffTabPageHeader
           title="All caught up"
           subtitle="There are no metadata matches or watch diary entries waiting for review."
@@ -70,12 +71,12 @@ export default function ReviewPage() {
             <Link href="/recommend">Get a recommendation</Link>
           </Button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <PageContainer className="space-y-8">
       <OffTabPageHeader
         title="Review"
         subtitle="Confirm metadata matches and complete watch diary entries."
@@ -259,6 +260,6 @@ export default function ReviewPage() {
           }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

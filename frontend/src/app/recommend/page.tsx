@@ -21,6 +21,7 @@ import {
   toggleMultiSelect,
 } from "@/lib/questionnaire-vocabulary";
 import { buildShuffleReel, type ShuffleFrame } from "@/lib/recommendation-shuffle";
+import { landProgrammeAtTop } from "@/lib/programme-scroll";
 import {
   markProgrammeSettled,
   suppressNextScreenFade,
@@ -174,9 +175,10 @@ export default function RecommendPage() {
       markProgrammeSettled(sessionId);
       const path = `/recommend/results/${sessionId}`;
       suppressNextScreenFade(path);
-      router.replace(path);
+      landProgrammeAtTop(reduced, null);
+      router.replace(path, { scroll: true });
     },
-    [router],
+    [reduced, router],
   );
 
   const onTabBar = useCallback((visible: boolean) => {

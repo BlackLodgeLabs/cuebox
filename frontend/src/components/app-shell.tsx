@@ -14,6 +14,7 @@ import {
 import { Icon } from "@/components/icon";
 import { Wordmark } from "@/components/wordmark";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { noteInAppLocation } from "@/lib/in-app-history";
 import { screenMotion } from "@/lib/motion";
 import { isScreenFadeSuppressed } from "@/lib/recommend-handoff";
 import { cn } from "@/lib/utils";
@@ -111,12 +112,22 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
   const programmeHistory = pathname.startsWith("/dev/programme/history");
   const programmePreview = programmeTonight || programmeHistory;
   const historyRoute = pathname.startsWith("/history");
+  const moreSection =
+    pathname === "/more" ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/history") ||
+    pathname.startsWith("/import") ||
+    pathname.startsWith("/review");
   const questionnaire = pathname === "/recommend";
   const recommendResults = pathname.startsWith("/recommend/results");
   const hideHeader =
     filmDetail || catalogueFilm || programmeTonight || questionnaire || recommendResults;
   const hideTabs = filmDetail || catalogueFilm || (questionnaire && tabOverride !== true);
   const skipRouteFade = (isHome && reduced) || isScreenFadeSuppressed(pathname);
+
+  useEffect(() => {
+    noteInAppLocation(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -185,10 +196,12 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
                         : "pb-[calc(90px+env(safe-area-inset-bottom,0px))]",
                       "pt-2",
                     )
-                  : cn(
-                      "mx-auto w-full max-w-7xl px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] md:px-12",
-                      historyRoute ? "pt-1" : programmePreview ? "pt-2" : "pt-8",
-                    )
+                  : moreSection
+                    ? "mx-auto w-full max-w-lg px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] pt-8"
+                    : cn(
+                        "mx-auto w-full max-w-7xl px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] md:px-12",
+                        programmePreview ? "pt-2" : "pt-8",
+                      )
         }
       >
         <AnimatePresence initial={false} mode="popLayout">

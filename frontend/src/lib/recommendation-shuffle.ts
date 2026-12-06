@@ -41,6 +41,22 @@ export function initialShuffleState(): ShuffleState {
   return { windDownStartMs: null, landingOffsetPx: null, landingIndex: null };
 }
 
+/**
+ * Fisher–Yates. A new array, so the watchlist order is left alone.
+ * `random` is [0, 1). Do not sort with `Math.random() - 0.5`.
+ */
+export function fisherYates<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const next = items.slice();
+  for (let index = next.length - 1; index > 0; index -= 1) {
+    const unit = Math.min(0.999999999999, Math.max(0, random()));
+    const swap = Math.floor(unit * (index + 1));
+    const current = next[index];
+    next[index] = next[swap]!;
+    next[swap] = current!;
+  }
+  return next;
+}
+
 export function shuffleSlowEase(progress: number): number {
   const u = Math.min(1, Math.max(0, progress));
   return 1 - (1 - u) ** SHUFFLE_MOTION.slowPower;
@@ -72,10 +88,14 @@ export function highlightOpacityAt(msAfterLand: number): number {
   return 0;
 }
 
-/** Watchlist stills, with the winner appended when it was not already there. */
+/**
+ * Watchlist stills, with the winner included when it was not already there.
+ * The cycle is shuffled once per reel so each spin is a different order.
+ */
 export function buildShuffleReel(
   watchlist: ShuffleFrame[],
   winner: ShuffleFrame,
+  random: () => number = Math.random,
 ): ShuffleFrame[] {
   const frames: ShuffleFrame[] = [];
   const seen = new Set<string>();
@@ -93,7 +113,7 @@ export function buildShuffleReel(
       backdropUrl: winner.backdropUrl ?? null,
     });
   }
-  return frames;
+  return fisherYates(frames, random);
 }
 
 /** Shared ease-out. Power 3 is the tester's cubic; the wind-down uses 1.38. */
