@@ -272,6 +272,7 @@ test.describe("watchlist poster grid (mocked API)", () => {
       "aria-selected",
       "true",
     );
+    await expect(page.getByRole("option", { name: /Date watched/ })).toHaveCount(0);
     await expect(page.getByRole("option", { name: /Rating/ })).toBeInViewport();
     await hideDevIndicator(page);
     await page.screenshot({ path: test.info().outputPath("watchlist-sort.png") });
@@ -309,6 +310,8 @@ test.describe("watchlist poster grid (mocked API)", () => {
 
     await page.getByRole("tab", { name: "Watched", exact: true }).click();
     await expect(page).toHaveURL(/tab=watched/);
+    await expect(page).not.toHaveURL(/sort=/);
+    await expect(page.getByRole("button", { name: "Sort by Date watched" })).toBeVisible();
     await expect(page.getByText("2 watched")).toBeVisible();
     await expect(page.getByText("Blade Runner")).toBeVisible();
     await expect(page.getByText("1982 · 117m")).toBeVisible();
@@ -321,6 +324,8 @@ test.describe("watchlist poster grid (mocked API)", () => {
 
     await page.getByRole("tab", { name: "Archived", exact: true }).click();
     await expect(page).toHaveURL(/tab=archived/);
+    await expect(page).not.toHaveURL(/sort=/);
+    await expect(page.getByRole("button", { name: "Sort by Date added" })).toBeVisible();
     await expect(page.getByText("No archived films.")).toBeVisible();
     await expect(page.getByText("0 archived")).toBeVisible();
     await expect(page.locator("[data-cb-watchlist-crossfade]")).toHaveCount(1);

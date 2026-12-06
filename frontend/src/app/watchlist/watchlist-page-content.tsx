@@ -20,7 +20,10 @@ import { getFilms } from "@/lib/api-client";
 import { watchlistSwitchMotion } from "@/lib/motion";
 import {
   resolveWatchlistSort,
+  watchlistSortForTab,
   watchlistSortIsDefault,
+  watchlistSortsFor,
+  watchlistSortToParams,
   type WatchlistSort,
 } from "@/lib/watchlist-sort";
 import { cn } from "@/lib/utils";
@@ -74,7 +77,11 @@ export function WatchlistPageContent() {
     total: number | null;
     error: boolean;
   }>({ tab, items: [], total: null, error: false });
-  const sort = resolveWatchlistSort(searchParams.get("sort"), searchParams.get("sort_dir"));
+  const sort = resolveWatchlistSort(
+    searchParams.get("sort"),
+    searchParams.get("sort_dir"),
+    tab,
+  );
   const genres = parseGenres(searchParams.get("genres"));
   const runtime = parseRuntime(searchParams.get("runtime"));
   const onMyServices = parseOnMyServices(searchParams.get("on_my_services"));
@@ -97,14 +104,14 @@ export function WatchlistPageContent() {
     const params = new URLSearchParams(searchParams.toString());
     const rawSort = params.get("sort");
     const rawDir = params.get("sort_dir");
-    const resolved = resolveWatchlistSort(rawSort, rawDir);
+    const resolved = resolveWatchlistSort(rawSort, rawDir, tab);
     let changed = false;
 
     if (params.has("offset")) {
       params.delete("offset");
       changed = true;
     }
-    if (watchlistSortIsDefault(resolved)) {
+    if (watchlistSortIsDefault(resolved, tab)) {
       if (params.has("sort") || params.has("sort_dir")) {
         params.delete("sort");
         params.delete("sort_dir");
@@ -123,7 +130,7 @@ export function WatchlistPageContent() {
     if (!changed) return;
     const next = params.toString();
     router.replace(next ? `/watchlist?${next}` : "/watchlist");
-  }, [router, searchParams]);
+  }, [router, searchParams, tab]);
 
   const list = useInfiniteScroll<FilmSummary>({
     queryKey: [
@@ -171,16 +178,20 @@ export function WatchlistPageContent() {
   }, [listSignature, tab]);
 
   function selectTab(next: WatchlistTab) {
+    const carried = watchlistSortToParams(watchlistSortForTab(sort, tab, next), next);
     updateParams({
       tab: next === "active" ? null : next,
+      sort: carried.sort,
+      sort_dir: carried.sort_dir,
       offset: null,
     });
   }
 
   function selectSort(next: WatchlistSort) {
+    const params = watchlistSortToParams(next, tab);
     updateParams({
-      sort: watchlistSortIsDefault(next) ? null : next.sort,
-      sort_dir: watchlistSortIsDefault(next) ? null : next.sortDir,
+      sort: params.sort,
+      sort_dir: params.sort_dir,
       offset: null,
     });
   }
@@ -294,6 +305,7 @@ export function WatchlistPageContent() {
         open={sortOpen}
         onOpenChange={setSortOpen}
         value={sort}
+        options={watchlistSortsFor(tab)}
         onSelect={selectSort}
       />
       <WatchlistFilterSheet
