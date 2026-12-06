@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { SHUFFLE_MOTION } from "@/lib/recommendation-shuffle";
 import {
+  SURPRISE_MOTION,
   SURPRISE_SPIN_MS,
   buildSurpriseReel,
   pickSurprise,
@@ -41,9 +43,18 @@ describe("surprise pool", () => {
 });
 
 describe("surprise spin", () => {
-  it("lasts between 3 and 4 seconds and lands on the chosen film", () => {
-    expect(SURPRISE_SPIN_MS).toBeGreaterThanOrEqual(3000);
-    expect(SURPRISE_SPIN_MS).toBeLessThanOrEqual(4000);
+  it("lasts about 7.2 seconds and lands on the chosen film", () => {
+    expect(SURPRISE_SPIN_MS).toBe(7200);
+    expect(SURPRISE_MOTION.minCruiseMs).toBe(2200);
+    expect(SURPRISE_MOTION.slowMs).toBe(4400);
+    expect(SURPRISE_MOTION.slowMs / 2000).toBe(SURPRISE_MOTION.minCruiseMs / 1000);
+    // Find my pick keeps its own cruise, wind-down, and amber flash.
+    expect(SHUFFLE_MOTION.minCruiseMs).toBe(2000);
+    expect(SHUFFLE_MOTION.slowMs).toBe(2500);
+    expect(SHUFFLE_MOTION.highlightRiseMs).toBe(80);
+    expect(SHUFFLE_MOTION.highlightHoldMs).toBe(120);
+    expect(SHUFFLE_MOTION.highlightFadeMs).toBe(400);
+    expect(SURPRISE_MOTION.highlightHoldMs).toBe(SHUFFLE_MOTION.highlightHoldMs);
 
     const reel = buildSurpriseReel({
       pool: [
@@ -75,5 +86,15 @@ describe("surprise spin", () => {
     expect(done.phase).toBe("settled");
     expect(done.offsetPx).toBe(reel.landingOffsetPx);
     expect(stepSurprise(0, reel.landingOffsetPx).phase).toBe("cruise");
+
+    const cruiseEnd = stepSurprise(SURPRISE_MOTION.minCruiseMs, reel.landingOffsetPx);
+    const slowMid = stepSurprise(
+      SURPRISE_MOTION.minCruiseMs + SURPRISE_MOTION.slowMs / 2,
+      reel.landingOffsetPx,
+    );
+    expect(cruiseEnd.phase).toBe("slow");
+    expect(slowMid.phase).toBe("slow");
+    expect(slowMid.offsetPx).toBeGreaterThan(cruiseEnd.offsetPx + 40);
+    expect(slowMid.offsetPx).toBeLessThan(reel.landingOffsetPx);
   });
 });
