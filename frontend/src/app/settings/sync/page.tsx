@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FileUpload } from "@/components/file-upload";
+import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -134,13 +136,11 @@ export default function SyncSettingsPage() {
   const watchedReady = Boolean(watchedFile && ratingsFile && diaryFile);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-h1">Sync settings</h1>
-        <p className="mt-1 font-ui text-cb-body text-cb-muted">
-          Keep your local watchlist aligned with Letterboxd.
-        </p>
-      </div>
+    <PageContainer className="space-y-6">
+      <OffTabPageHeader
+        title="Sync settings"
+        subtitle="Keep your local watchlist aligned with Letterboxd."
+      />
 
       <Card>
         <CardHeader className="space-y-1 p-4 pb-2 sm:p-6 sm:pb-2">
@@ -360,6 +360,6 @@ export default function SyncSettingsPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -53,7 +54,7 @@ export default function ImportStatusPage() {
   const isRunning = data.status === "running";
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <PageContainer className="space-y-4">
       <OffTabPageHeader
         title="Import progress"
         subtitle={`Job ${data.job_id.slice(0, 8)}…`}
@@ -159,6 +160,6 @@ export default function ImportStatusPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { DeleteHistoryDialog } from "@/components/delete-history-dialog";
+import { PageContainer } from "@/components/page-container";
 import { HistoryTicket } from "@/components/history-ticket";
 import {
   DEFAULT_HISTORY_FILTERS,
@@ -90,7 +91,7 @@ export default function HistoryPage() {
   };
 
   return (
-    <div>
+    <PageContainer>
       <header className="pb-2.5 pt-1">
         <h1 className="font-display text-cb-page leading-[30px] tracking-[0.01em]">History</h1>
         {!history.isLoading && !history.isError ? (
@@ -199,6 +200,6 @@ export default function HistoryPage() {
         onConfirm={handleConfirmDelete}
         isPending={deleteRecommendation.isPending}
       />
-    </div>
+    </PageContainer>
   );
 }

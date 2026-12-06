@@ -57,7 +57,38 @@ describe("RecommendQuestionnaire defaults", () => {
       runtime: "" as Questionnaire["runtime"],
     });
 
-    expect(screen.getByText("Pick one to continue")).toBeInTheDocument();
+    const hint = screen.getByText("Pick one to continue");
+    expect(hint).toBeInTheDocument();
+    expect(hint.className).toContain("text-cb-danger");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("hides the genre list scrollbar without removing the scroll region", () => {
+    render(
+      <RecommendQuestionnaire
+        stepIndex={0}
+        questionnaire={{ ...DEFAULT_QUESTIONNAIRE, genres: [] }}
+        notes=""
+        stepError="Select at least one genre or No Preference."
+        submitError={null}
+        submitting={false}
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+        onNotes={() => undefined}
+        onClose={() => undefined}
+        onBack={() => undefined}
+        onSkip={() => undefined}
+        onNext={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+
+    const scroller = screen.getByTestId("questionnaire-scroll");
+    expect(scroller.className).toContain("overflow-y-auto");
+    expect(scroller.className).toContain("cb-scroll-y");
+    expect(screen.getByRole("button", { name: "No Preference" })).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Select at least one genre");
+    expect(alert.className).toContain("text-cb-danger");
   });
 });

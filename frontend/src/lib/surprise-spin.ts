@@ -8,6 +8,7 @@ import {
   SHUFFLE_FRAME_CENTER_PX,
   SHUFFLE_FRAME_STRIDE_PX,
   SHUFFLE_MOTION,
+  fisherYates,
   highlightOpacityAt,
   shuffleSlowEase,
   type ShuffleFrame,
@@ -47,12 +48,16 @@ export function buildSurpriseReel(input: {
   pool: ShuffleFrame[];
   winnerFilmId: string;
   viewportWidthPx: number;
+  random?: () => number;
 }): { frames: ShuffleFrame[]; landingIndex: number; landingOffsetPx: number } {
   const pool = input.pool.filter((frame) => frame.filmId);
   const winner =
     pool.find((frame) => frame.filmId === input.winnerFilmId) ??
     pool[0] ?? { filmId: input.winnerFilmId || "unknown", backdropUrl: null };
-  const others = pool.filter((frame) => frame.filmId !== winner.filmId);
+  const others = fisherYates(
+    pool.filter((frame) => frame.filmId !== winner.filmId),
+    input.random ?? Math.random,
+  );
   const cycle = others.length > 0 ? others : [winner];
   const cruiseEnd = SURPRISE_MOTION.cruisePxPerSec * (SURPRISE_MOTION.minCruiseMs / 1000);
   const viewport = Math.max(320, input.viewportWidthPx);

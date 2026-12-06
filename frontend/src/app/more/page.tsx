@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/icon";
+import { PageContainer } from "@/components/page-container";
 import { usePendingReviewCount } from "@/hooks/use-films";
 
 const MORE_DESTINATIONS = [
@@ -43,7 +44,7 @@ export default function MorePage() {
   const reviewCount = typeof pendingCount === "number" && pendingCount > 0 ? pendingCount : null;
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
+    <PageContainer className="space-y-6">
       <div>
         <h1 className="text-h1">More</h1>
         <p className="mt-1 font-ui text-cb-body text-cb-muted">
@@ -91,6 +92,6 @@ export default function MorePage() {
           approved by TMDB.
         </p>
       </footer>
-    </div>
+    </PageContainer>
   );
 }

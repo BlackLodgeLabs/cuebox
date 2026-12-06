@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MyServicesPage from "@/app/settings/services/page";
@@ -86,7 +86,21 @@ describe("MyServicesPage", () => {
     expect(netflix.className).toMatch(/text-cb-teal/);
     expect(netflix.className).toMatch(/border-cb-teal/);
     expect(netflix.className).not.toMatch(/shadow/);
+    const group = screen.getByRole("group", { name: "Streaming services" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Netflix", "Prime Video", "Disney Plus"]);
 
+    await user.click(screen.getByRole("button", { name: "Disney Plus" }));
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Netflix", "Disney Plus", "Prime Video"]);
+
+    await user.click(screen.getByRole("button", { name: "Disney Plus" }));
     await user.click(screen.getByRole("button", { name: "Prime Video" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 

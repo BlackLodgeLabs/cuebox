@@ -3,6 +3,7 @@ import {
   SHUFFLE_MOTION,
   buildShuffleReel,
   chooseLandingOffsetPx,
+  fisherYates,
   highlightOpacityAt,
   initialShuffleState,
   shuffleCruiseOffsetPx,
@@ -12,6 +13,9 @@ import {
   stepShuffle,
   type ShuffleFrame,
 } from "@/lib/recommendation-shuffle";
+
+/** Keeps Fisher–Yates from swapping, so order-sensitive reel tests stay stable. */
+const keepOrder = () => 0.999999999;
 
 const VIEWPORT = 390;
 
@@ -58,6 +62,7 @@ describe("recommendation shuffle", () => {
       buildShuffleReel(
         [{ filmId: "a", backdropUrl: "a.jpg" }],
         { filmId: "winner", backdropUrl: "w.jpg" },
+        keepOrder,
       ),
     ).toEqual([
       { filmId: "a", backdropUrl: "a.jpg" },
@@ -68,12 +73,25 @@ describe("recommendation shuffle", () => {
       buildShuffleReel(
         [{ filmId: "winner", backdropUrl: "w.jpg" }],
         { filmId: "winner", backdropUrl: "w.jpg" },
+        keepOrder,
       ),
     ).toEqual([{ filmId: "winner", backdropUrl: "w.jpg" }]);
 
-    expect(buildShuffleReel([], { filmId: "winner", backdropUrl: null })).toEqual([
+    expect(buildShuffleReel([], { filmId: "winner", backdropUrl: null }, keepOrder)).toEqual([
       { filmId: "winner", backdropUrl: null },
     ]);
+  });
+
+  it("shuffles the reel with Fisher–Yates so a spin is not watchlist order", () => {
+    expect(fisherYates(["a", "b", "c", "d"], () => 0)).toEqual(["b", "c", "d", "a"]);
+    const frames = [
+      { filmId: "a", backdropUrl: "a.jpg" },
+      { filmId: "b", backdropUrl: "b.jpg" },
+      { filmId: "c", backdropUrl: "c.jpg" },
+    ];
+    const shuffled = buildShuffleReel(frames, { filmId: "c", backdropUrl: "c.jpg" }, () => 0);
+    expect(shuffled.map((frame) => frame.filmId)).toEqual(["b", "c", "a"]);
+    expect(shuffled).not.toEqual(frames);
   });
 
   it("keeps cruising until the response has arrived and 2000ms have played", () => {

@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ErrorState } from "@/components/error-state";
-import { Icon } from "@/components/icon";
+import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useStreamingServices } from "@/hooks/use-streaming-services";
 import { ApiClientError } from "@/lib/api-client";
 import { countryLabel, MY_SERVICES_INTRO } from "@/lib/watch-services";
@@ -14,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 export default function MyServicesPage() {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const services = useStreamingServices();
   const [selected, setSelected] = useState<number[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -26,6 +29,15 @@ export default function MyServicesPage() {
 
   const country = services.saved.data?.country_code ?? services.catalog.data?.country_code ?? "GB";
   const providers = services.catalog.data?.providers ?? [];
+  const ordered = useMemo(() => {
+    const catalogOrder = new Map(providers.map((provider, index) => [provider.provider_id, index]));
+    return [...providers].sort((left, right) => {
+      const leftSelected = selected.includes(left.provider_id) ? 0 : 1;
+      const rightSelected = selected.includes(right.provider_id) ? 0 : 1;
+      if (leftSelected !== rightSelected) return leftSelected - rightSelected;
+      return (catalogOrder.get(left.provider_id) ?? 0) - (catalogOrder.get(right.provider_id) ?? 0);
+    });
+  }, [providers, selected]);
   const loading = services.saved.isLoading || services.catalog.isLoading;
   const failed = services.saved.isError || services.catalog.isError;
 
@@ -52,19 +64,9 @@ export default function MyServicesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg">
-      <div className="flex items-center gap-1">
-        <Link
-          href="/more"
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center text-cb-text"
-        >
-          <Icon name="chevron_left" size={24} />
-        </Link>
-        <h1 className="font-display text-cb-page leading-none">My services</h1>
-      </div>
+    <PageContainer>
+      <OffTabPageHeader title="My services" subtitle={MY_SERVICES_INTRO} />
 
-      <p className="mt-4 font-ui text-cb-body text-cb-muted">{MY_SERVICES_INTRO}</p>
       <p className="mt-5 font-mono text-cb-meta uppercase tracking-[0.04em] text-cb-muted">
         {countryLabel(country)}
       </p>
@@ -94,14 +96,20 @@ export default function MyServicesPage() {
         </p>
       ) : null}
 
-      {!loading && !failed && providers.length > 0 ? (
+      {!loading && !failed && ordered.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Streaming services">
-          {providers.map((provider) => {
+          {ordered.map((provider) => {
             const isSelected = selected.includes(provider.provider_id);
             return (
-              <button
+              <motion.button
                 key={provider.provider_id}
                 type="button"
+                layout={reduced ? false : "position"}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+                }
                 aria-pressed={isSelected}
                 onClick={() => toggle(provider.provider_id)}
                 className={cn(
@@ -112,7 +120,7 @@ export default function MyServicesPage() {
                 )}
               >
                 {provider.provider_name}
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -129,6 +137,6 @@ export default function MyServicesPage() {
       >
         {services.save.isPending ? "Saving…" : "Done"}
       </Button>
-    </div>
+    </PageContainer>
   );
 }

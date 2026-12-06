@@ -54,6 +54,20 @@ describe("surprise spin", () => {
       viewportWidthPx: 390,
     });
     expect(reel.frames[reel.landingIndex]?.filmId).toBe("beta");
+    const ordered = buildSurpriseReel({
+      pool: [
+        { filmId: "alpha", backdropUrl: null },
+        { filmId: "beta", backdropUrl: null },
+        { filmId: "gamma", backdropUrl: null },
+        { filmId: "delta", backdropUrl: null },
+      ],
+      winnerFilmId: "delta",
+      viewportWidthPx: 390,
+      random: () => 0,
+    });
+    expect(ordered.frames[ordered.landingIndex]?.filmId).toBe("delta");
+    expect(ordered.frames[0]?.filmId).toBe("beta");
+    expect(ordered.frames[0]?.filmId).not.toBe("alpha");
 
     const early = stepSurprise(SURPRISE_SPIN_MS - 1, reel.landingOffsetPx);
     const done = stepSurprise(SURPRISE_SPIN_MS, reel.landingOffsetPx);

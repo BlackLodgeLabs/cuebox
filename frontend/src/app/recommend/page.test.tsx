@@ -202,7 +202,9 @@ describe("RecommendPage", () => {
       );
     });
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/recommend/results/session-abc");
+      expect(replaceMock).toHaveBeenCalledWith("/recommend/results/session-abc", {
+      scroll: true,
+    });
     }, { timeout: 2000 });
 
     expect(screen.queryByRole("button", { name: "Find my pick" })).not.toBeInTheDocument();
