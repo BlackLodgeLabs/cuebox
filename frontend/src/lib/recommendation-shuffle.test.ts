@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  SHUFFLE_FRAME_WINDOW_PX,
   SHUFFLE_MOTION,
+  SHUFFLE_STRIP_HEIGHT_PX,
   buildShuffleReel,
   chooseLandingOffsetPx,
   fisherYates,
   highlightOpacityAt,
   initialShuffleState,
+  reelLandingOffsetPx,
   shuffleCruiseOffsetPx,
   shuffleSlowDistancePx,
   shuffleEaseOut,
@@ -197,5 +200,31 @@ describe("recommendation shuffle", () => {
     expect(landing.offsetPx - 840).toBeCloseTo(784, 0);
     const startOffset = landing.offsetPx - shuffleSlowDistancePx();
     expect(landing.offsetPx - startOffset).toBeCloseTo(760.87, 2);
+  });
+
+  it("centres a cell on the container at 360 and 390, including gap and padding", () => {
+    for (const containerWidthPx of [360, 390]) {
+      for (const index of [0, 4, 11]) {
+        const cellWidthPx = 120;
+        const gapPx = 12;
+        const paddingPx = 16;
+        const offset = reelLandingOffsetPx({
+          index,
+          containerWidthPx,
+          cellWidthPx,
+          gapPx,
+          paddingPx,
+        });
+        const center = paddingPx + index * (cellWidthPx + gapPx) + cellWidthPx / 2;
+        expect(center - offset).toBeCloseTo(containerWidthPx / 2, 6);
+      }
+    }
+  });
+
+  it("grows the still to the sprocket band and keeps the 5:4 frame", () => {
+    expect(SHUFFLE_STRIP_HEIGHT_PX).toBe(196);
+    expect(SHUFFLE_FRAME_WINDOW_PX).toEqual({ width: 205, height: 164 });
+    expect(SHUFFLE_FRAME_WINDOW_PX.width / SHUFFLE_FRAME_WINDOW_PX.height).toBeCloseTo(200 / 160, 5);
+    expect((SHUFFLE_STRIP_HEIGHT_PX - SHUFFLE_FRAME_WINDOW_PX.height) / 2).toBe(16);
   });
 });

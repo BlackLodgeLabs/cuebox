@@ -218,8 +218,13 @@ describe("FilmDetailView", () => {
     expect(within(scores).queryByText("84%")).not.toBeInTheDocument();
     expect(screen.getByLabelText("TMDB 79 percent")).toBeInTheDocument();
     expect(screen.getByLabelText("Rotten Tomatoes 95 percent")).toBeInTheDocument();
-    expect(within(scores).getByAltText("TMDB")).toBeInTheDocument();
-    expect(within(scores).getByAltText("Rotten Tomatoes")).toBeInTheDocument();
+    const tmdbLogo = within(scores).getByAltText("TMDB");
+    expect(tmdbLogo).toHaveAttribute("src", "/logos/tmdb-primary-full.svg");
+    expect(tmdbLogo.className).toContain("h-[27px]");
+    expect(tmdbLogo.parentElement?.className).toContain("h-9");
+    const rtLogo = within(scores).getByAltText("Rotten Tomatoes");
+    expect(rtLogo.className).toContain("h-9");
+    expect(rtLogo).toHaveAttribute("src", "/logos/rt.svg");
     expect(within(scores).queryByText("TMDB")).not.toBeInTheDocument();
     expect(within(scores).queryByText("RT")).not.toBeInTheDocument();
   });
@@ -315,6 +320,25 @@ describe("FilmDetailView", () => {
     expect(imdb).toHaveAttribute("href", "https://www.imdb.com/title/tt2024544");
     expect(imdb).toHaveAttribute("target", "_blank");
     expect(imdb).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(bar.firstElementChild?.className).toContain("h-[74px]");
+    expect(bar.firstElementChild?.className).toContain("items-center");
+    expect(bar.firstElementChild?.className).toContain("p-2");
+    for (const name of ["Watch", "Watched?", "More"]) {
+      const circle = within(bar).getByRole("button", { name }).querySelector(".rounded-full");
+      expect(circle?.className).toContain("h-10");
+      expect(circle?.className).toContain("w-10");
+    }
+    const watchedCircle = within(bar).getByRole("button", { name: "Watched?" }).querySelector(".rounded-full");
+    expect(watchedCircle?.className).toContain("border-2");
+    expect(watchedCircle?.className).toContain("border-cb-teal");
+    expect(watchedCircle?.className).toContain("text-cb-teal");
+    expect(watchedCircle?.className).not.toContain("bg-cb-teal");
+    const glyph = within(imdb).getByRole("img", { name: "IMDb" });
+    expect(glyph).toHaveAttribute("src", "/logos/imdb-glyph-black.svg");
+    expect(glyph.className).toContain("w-[26px]");
+    expect(glyph.parentElement?.className).toContain("bg-[#F6C700]");
+    expect(glyph.parentElement?.className).toContain("h-10");
+    expect(within(bar).getByRole("button", { name: "Watch" }).querySelector(".text-cb-tab")).not.toBeNull();
     const frame = screen.getByTitle("12 Years a Slave trailer");
     expect(frame).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/official");
     expect(frame).toHaveAttribute("loading", "lazy");
@@ -414,8 +438,14 @@ describe("FilmDetailView", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Watched" })).toBeInTheDocument();
+    const watched = screen.getByRole("button", { name: "Watched" });
+    expect(watched).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Watched?" })).not.toBeInTheDocument();
+    const filled = watched.querySelector(".rounded-full");
+    expect(filled?.className).toContain("bg-cb-teal");
+    expect(filled?.className).toContain("text-cb-ink");
+    expect(filled?.className).toContain("h-10");
+    expect(watched.querySelector(".text-cb-tab")?.className).toContain("text-cb-teal");
   });
 
   it("opens create from Watched? and Log another watch, and edit from the pencil", async () => {

@@ -20,9 +20,44 @@ export const SHUFFLE_MOTION = {
   reducedCrossfadeMs: 300,
 } as const;
 
+/**
+ * Cell geometry. Stride is the cell plus the gap. The centre used for
+ * landing includes the strip's leading padding, so a cell's midpoint
+ * lands on the container midpoint.
+ */
+export const REEL_CELL_WIDTH_PX = 214;
+export const REEL_CELL_GAP_PX = 0;
+export const REEL_STRIP_PADDING_PX = 0;
+
 /** Cell width in the locked tester. The still is centred in the cell. */
-export const SHUFFLE_FRAME_STRIDE_PX = 214;
-export const SHUFFLE_FRAME_CENTER_PX = 107;
+export const SHUFFLE_FRAME_STRIDE_PX = REEL_CELL_WIDTH_PX + REEL_CELL_GAP_PX;
+export const SHUFFLE_FRAME_CENTER_PX = REEL_STRIP_PADDING_PX + REEL_CELL_WIDTH_PX / 2;
+
+/** Strip stays 196px. The still grows from 200×160 to fill the sprocket band. */
+export const SHUFFLE_STRIP_HEIGHT_PX = 196;
+/**
+ * Option B's window was 200×160 (5:4). 164px is the band between the 16px
+ * sprockets, and 205px keeps that 5:4 ratio. The cell stays 214px wide.
+ */
+export const SHUFFLE_FRAME_WINDOW_PX = { width: 205, height: 164 } as const;
+
+/**
+ * Scroll offset that puts cell `index` dead centre in the container.
+ * `padding` is the strip's leading inset, `gap` the space between cells.
+ */
+export function reelLandingOffsetPx(input: {
+  index: number;
+  containerWidthPx: number;
+  cellWidthPx?: number;
+  gapPx?: number;
+  paddingPx?: number;
+}): number {
+  const cellWidth = input.cellWidthPx ?? REEL_CELL_WIDTH_PX;
+  const gap = input.gapPx ?? REEL_CELL_GAP_PX;
+  const padding = input.paddingPx ?? REEL_STRIP_PADDING_PX;
+  const center = padding + input.index * (cellWidth + gap) + cellWidth / 2;
+  return center - input.containerWidthPx / 2;
+}
 
 export type ShuffleFrame = {
   filmId: string;
@@ -122,6 +157,68 @@ export function shuffleEaseOut(progress: number, power = 3): number {
   return 1 - (1 - u) ** power;
 }
 
+type ReelClock = {
+  slowMs: number;
+  slowPower: number;
+  highlightRiseMs: number;
+  highlightHoldMs: number;
+  highlightFadeMs: number;
+  expandMs: number;
+};
+
+/**
+ * Shared landing sequence: ease, amber highlight, then the programme expand.
+ * Surprise passes expandMs 0 and skips straight from the highlight to settled.
+ */
+export function projectReel(
+  motion: ReelClock,
+  sinceMs: number,
+  startOffsetPx: number,
+  landingOffsetPx: number,
+): {
+  phase: ShufflePhase;
+  offsetPx: number;
+  highlightOpacity: number;
+  expandProgress: number;
+} {
+  const since = Math.max(0, sinceMs);
+  const highlightMs = motion.highlightRiseMs + motion.highlightHoldMs + motion.highlightFadeMs;
+  if (since < motion.slowMs) {
+    const u = since / motion.slowMs;
+    return {
+      phase: "slow",
+      offsetPx:
+        startOffsetPx + (landingOffsetPx - startOffsetPx) * shuffleEaseOut(u, motion.slowPower),
+      highlightOpacity: 0,
+      expandProgress: 0,
+    };
+  }
+  const afterLand = since - motion.slowMs;
+  if (afterLand < highlightMs) {
+    return {
+      phase: "highlight",
+      offsetPx: landingOffsetPx,
+      highlightOpacity: highlightOpacityAt(afterLand),
+      expandProgress: 0,
+    };
+  }
+  const afterHighlight = afterLand - highlightMs;
+  if (motion.expandMs > 0 && afterHighlight < motion.expandMs) {
+    return {
+      phase: "expand",
+      offsetPx: landingOffsetPx,
+      highlightOpacity: 0,
+      expandProgress: afterHighlight / motion.expandMs,
+    };
+  }
+  return {
+    phase: "settled",
+    offsetPx: landingOffsetPx,
+    highlightOpacity: 0,
+    expandProgress: motion.expandMs > 0 ? 1 : 0,
+  };
+}
+
 /** Notes leave / strip fade-in from the locked tester (260ms). */
 export const SHUFFLE_NOTES_LEAVE_MS = 260;
 
@@ -144,10 +241,10 @@ export function chooseLandingOffsetPx(input: {
   for (let index = 0; index < maxIndex; index += 1) {
     const frame = input.frames[index % count];
     if (!frame || frame.filmId !== input.winnerFilmId) continue;
-    const offsetPx =
-      index * SHUFFLE_FRAME_STRIDE_PX +
-      SHUFFLE_FRAME_CENTER_PX -
-      input.viewportWidthPx / 2;
+    const offsetPx = reelLandingOffsetPx({
+      index,
+      containerWidthPx: input.viewportWidthPx,
+    });
     if (offsetPx + 0.5 < input.cruiseOffsetPx + slow) continue;
     return { offsetPx, index };
   }
@@ -213,54 +310,15 @@ export function stepShuffle(
 
   const since = input.elapsedMs - state.windDownStartMs;
   const startOffset = shuffleCruiseOffsetPx(state.windDownStartMs);
-  const landingOffset = state.landingOffsetPx;
-  const highlightMs =
-    SHUFFLE_MOTION.highlightRiseMs +
-    SHUFFLE_MOTION.highlightHoldMs +
-    SHUFFLE_MOTION.highlightFadeMs;
-
-  if (since < SHUFFLE_MOTION.slowMs) {
-    const u = since / SHUFFLE_MOTION.slowMs;
-    return {
-      state,
-      phase: "slow",
-      offsetPx: startOffset + (landingOffset - startOffset) * shuffleSlowEase(u),
-      highlightOpacity: 0,
-      expandProgress: 0,
-      landingIndex: state.landingIndex,
-    };
-  }
-
-  const afterLand = since - SHUFFLE_MOTION.slowMs;
-  if (afterLand < highlightMs) {
-    return {
-      state,
-      phase: "highlight",
-      offsetPx: landingOffset,
-      highlightOpacity: highlightOpacityAt(afterLand),
-      expandProgress: 0,
-      landingIndex: state.landingIndex,
-    };
-  }
-
-  const afterHighlight = afterLand - highlightMs;
-  if (afterHighlight < SHUFFLE_MOTION.expandMs) {
-    return {
-      state,
-      phase: "expand",
-      offsetPx: landingOffset,
-      highlightOpacity: 0,
-      expandProgress: afterHighlight / SHUFFLE_MOTION.expandMs,
-      landingIndex: state.landingIndex,
-    };
-  }
-
+  const projected = projectReel(
+    SHUFFLE_MOTION,
+    since,
+    startOffset,
+    state.landingOffsetPx,
+  );
   return {
     state,
-    phase: "settled",
-    offsetPx: landingOffset,
-    highlightOpacity: 0,
-    expandProgress: 1,
+    ...projected,
     landingIndex: state.landingIndex,
   };
 }

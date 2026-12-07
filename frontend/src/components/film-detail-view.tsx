@@ -561,9 +561,9 @@ export function FilmDetailView({
         data-testid="film-action-bar"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-cb-divider bg-cb-bg pb-[env(safe-area-inset-bottom,0px)]"
       >
-        <div className="mx-auto flex max-w-7xl items-start justify-between px-3 pt-3">
+        <div className="mx-auto flex h-[74px] max-w-7xl items-center p-2">
           <BarButton label="Watch" tone="primary" pressable onClick={() => setWatchSheetOpen(true)}>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
               <Icon name="tv" size={22} />
             </span>
           </BarButton>
@@ -574,10 +574,10 @@ export function FilmDetailView({
           >
             <span
               className={cn(
-                "flex h-14 w-14 items-center justify-center rounded-full",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
                 watchedLabel === "Watched"
                   ? "bg-cb-teal text-cb-ink"
-                  : "bg-cb-text/10 text-cb-text",
+                  : "border-2 border-cb-teal bg-transparent text-cb-teal",
               )}
             >
               <Icon name="visibility" size={22} />
@@ -588,18 +588,24 @@ export function FilmDetailView({
               href={`https://www.imdb.com/title/${metadata.imdb_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 min-w-11 flex-1 flex-col items-center gap-2 px-0.5"
+              className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1"
             >
-              <span className="flex h-14 min-w-14 items-center justify-center rounded-full bg-cb-text/10 px-1.5">
-                <img src="/logos/imdb.svg" alt="IMDb" width={56} height={28} className="h-7 w-auto" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6C700]">
+                <img
+                  src="/logos/imdb-glyph-black.svg"
+                  alt="IMDb"
+                  width={26}
+                  height={11}
+                  className="h-auto w-[26px]"
+                />
               </span>
-              <span aria-hidden="true" className="font-ui text-[11px] font-medium leading-[14px] text-cb-text">
+              <span aria-hidden="true" className="font-ui text-cb-tab text-cb-text">
                 IMDb
               </span>
             </a>
           ) : null}
           <BarButton label="More" tone="idle" onClick={() => setMoreOpen(true)}>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
               <Icon name="more_vert" size={22} />
             </span>
           </BarButton>
@@ -719,14 +725,14 @@ function BarButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-11 min-w-11 flex-1 flex-col items-center gap-2 px-0.5",
+        "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1",
         pressable && "cb-press",
       )}
     >
       {children}
       <span
         className={cn(
-          "font-ui text-[11px] font-medium leading-[14px]",
+          "font-ui text-cb-tab",
           tone === "primary" && "text-cb-accent",
           tone === "active" && "text-cb-teal",
           tone === "idle" && "text-cb-text",

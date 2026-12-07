@@ -66,6 +66,10 @@ describe("FilmDetailView null score", () => {
     const user = userEvent.setup();
     render(<FilmDetailView film={baseFilm} />);
     await user.click(screen.getByRole("tab", { name: "You" }));
+    const watched = screen.getByRole("button", { name: "Watched" });
+    expect(watched.querySelector(".rounded-full")?.className).toContain("bg-cb-teal");
+    expect(watched.querySelector(".rounded-full")?.className).toContain("h-10");
+    expect(watched.querySelector(".text-cb-tab")?.className).toContain("text-cb-teal");
     expect(screen.getByText("Unrated")).toBeInTheDocument();
     expect(screen.getByText("Date unknown")).toBeInTheDocument();
     expect(screen.queryByText("1984-09-28")).not.toBeInTheDocument();

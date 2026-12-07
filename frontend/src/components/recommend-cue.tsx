@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FilmStripShuffle } from "@/components/film-strip-shuffle";
+import { FilmReelCaption, FilmStripShuffle } from "@/components/film-strip-shuffle";
 import { ProgrammeLayout } from "@/components/programme-layout";
 import {
   SHUFFLE_MOTION,
@@ -47,7 +47,7 @@ export function RecommendCue({
   const framesRef = useRef(frames);
   const sessionRef = useRef(session);
   const onSettledRef = useRef(onSettled);
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   framesRef.current = frames;
   sessionRef.current = session;
   onSettledRef.current = onSettled;
@@ -107,7 +107,7 @@ export function RecommendCue({
         responseReady: current != null,
         frames: framesRef.current,
         winnerFilmId: current?.winner.film_id ?? "",
-        viewportWidthPx: viewportRef.current?.clientWidth || 390,
+        viewportWidthPx: stripRef.current?.clientWidth || 390,
       });
       state = step.state;
       if (
@@ -159,7 +159,7 @@ export function RecommendCue({
     if (!session) return null;
     return (
       <div
-        className="fixed inset-0 z-30 overflow-y-auto bg-cb-bg px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] pt-2"
+        className="fixed inset-0 z-30 overflow-y-auto bg-cb-bg px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] pt-2"
         style={{ opacity: cover }}
         data-testid="recommend-reduced-crossfade"
         data-reduced-crossfade-ms={SHUFFLE_MOTION.reducedCrossfadeMs}
@@ -187,7 +187,7 @@ export function RecommendCue({
       : null;
 
   return (
-    <div ref={viewportRef} className="relative min-h-[calc(100dvh-1rem)]">
+    <div className="relative min-h-[calc(100dvh-1rem)]">
       {showProgramme && session ? (
         <div data-hero-hold={visual.phase === "expand" ? "true" : "false"}>
           <ProgrammeLayout
@@ -204,13 +204,8 @@ export function RecommendCue({
           aria-live="polite"
           aria-label="Cueing your pick"
         >
-          <h1 className="font-display text-[32px] font-bold leading-9 tracking-[0.01em]">
-            Cueing your pick
-          </h1>
-          <p className="mb-7 mt-2 font-mono text-xs tracking-[0.04em] text-cb-muted">
-            From your watchlist
-          </p>
-          <div className="w-full max-w-[390px]">
+          <FilmReelCaption title="Cueing your pick" subtitle="From your watchlist" />
+          <div ref={stripRef} className="w-full max-w-[390px]" data-testid="reel-viewport">
             <FilmStripShuffle
               frames={frames}
               offsetPx={visual.offsetPx}
