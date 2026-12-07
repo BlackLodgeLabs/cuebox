@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { DevModePanel } from "@/components/dev-mode/dev-mode-panel";
 import { DevModeProvider } from "@/components/dev-mode/dev-mode-provider";
@@ -36,11 +35,6 @@ export default function HistoryDetailPage() {
         title={title || "Past night"}
         backLink={{ href: "/history", label: "History" }}
       />
-      <div className="py-4">
-        <Link href="/recommend" className="font-ui text-cb-caption font-medium text-cb-muted">
-          New pick
-        </Link>
-      </div>
       <DevModePanel sessionId={params.sessionId} />
     </DevModeProvider>
   );
