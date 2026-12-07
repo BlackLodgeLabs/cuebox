@@ -386,6 +386,24 @@ describe("FilmDetailView", () => {
     expect(screen.getAllByRole("link", { name: "Back to Home" })).toHaveLength(1);
   });
 
+  it("places the sticky header and tabs below a forced top safe area", () => {
+    render(<FilmDetailView film={readyFilm} />);
+    const header = screen.getByTestId("film-sticky-header");
+    expect(header.className).toContain("pt-[var(--safe-top,env(safe-area-inset-top,0px))]");
+    expect(header.className).toContain("top-0");
+    const row = header.firstElementChild as HTMLElement;
+    expect(row.className).toContain("h-12");
+    expect(header.nextElementSibling?.className).toContain(
+      "-mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))]",
+    );
+    expect(screen.getByRole("tablist").className).toContain(
+      "top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))]",
+    );
+    expect(screen.getByTestId("film-action-bar").className).toContain(
+      "pb-[env(safe-area-inset-bottom,0px)]",
+    );
+  });
+
   it("opens create from Watched? while a review is still pending", async () => {
     const user = userEvent.setup();
     render(

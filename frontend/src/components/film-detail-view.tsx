@@ -237,11 +237,14 @@ export function FilmDetailView({
   useEffect(() => {
     const node = titleSentinelRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
+    const header = document.querySelector("[data-testid='film-sticky-header']");
+    const measured = header?.getBoundingClientRect().height ?? 0;
+    const top = measured > 0 ? Math.round(measured) : 48;
     const observer = new IntersectionObserver(
       ([entry]) => {
         setCompact(entry ? !entry.isIntersecting : false);
       },
-      { rootMargin: "-48px 0px 0px 0px", threshold: 0 },
+      { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -287,46 +290,48 @@ export function FilmDetailView({
       <div
         data-testid="film-sticky-header"
         className={cn(
-          "sticky top-0 z-30 flex h-12 items-center gap-1 px-1",
+          "sticky top-0 z-30 pt-[var(--safe-top,env(safe-area-inset-top,0px))]",
           compact ? "border-b border-cb-divider bg-cb-bg" : "bg-transparent",
         )}
       >
-        {back.mode === "history" ? (
-          <button
-            type="button"
-            aria-label={`Back to ${back.label}`}
-            onClick={() => router.back()}
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
-              !compact && "rounded-cb bg-black/45",
-            )}
-          >
-            <Icon name="arrow_back" size={22} />
-          </button>
-        ) : (
-          <Link
-            href={back.href}
-            aria-label={`Back to ${back.label}`}
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
-              !compact && "rounded-cb bg-black/45",
-            )}
-          >
-            <Icon name="arrow_back" size={22} />
-          </Link>
-        )}
-        <p
-          aria-hidden={compact ? undefined : true}
-          className={cn(
-            "min-w-0 flex-1 truncate pr-3 font-display text-cb-card leading-none",
-            compact ? "opacity-100" : "pointer-events-none opacity-0",
+        <div className="flex h-12 items-center gap-1 px-1">
+          {back.mode === "history" ? (
+            <button
+              type="button"
+              aria-label={`Back to ${back.label}`}
+              onClick={() => router.back()}
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
+                !compact && "rounded-cb bg-black/45",
+              )}
+            >
+              <Icon name="arrow_back" size={22} />
+            </button>
+          ) : (
+            <Link
+              href={back.href}
+              aria-label={`Back to ${back.label}`}
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center text-cb-text",
+                !compact && "rounded-cb bg-black/45",
+              )}
+            >
+              <Icon name="arrow_back" size={22} />
+            </Link>
           )}
-        >
-          {film.title}
-        </p>
+          <p
+            aria-hidden={compact ? undefined : true}
+            className={cn(
+              "min-w-0 flex-1 truncate pr-3 font-display text-cb-card leading-none",
+              compact ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
+            {film.title}
+          </p>
+        </div>
       </div>
 
-      <div className="relative -mt-12 h-[448px] overflow-hidden bg-cb-surface">
+      <div className="relative -mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))] h-[448px] overflow-hidden bg-cb-surface">
         {metadata?.backdrop_url && (
           <Image
             src={metadata.backdrop_url}
@@ -380,7 +385,7 @@ export function FilmDetailView({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           className={cn(
-            "sticky top-12 z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
+            "sticky top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))] z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
           )}
         >
           {["Overview", "Watch", "You"].map((name) => (

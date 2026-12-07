@@ -52,7 +52,7 @@ export function SearchCard({ open, onOpenChange, children }: SearchCardProps) {
             data-close-ms={spec.closeMs}
             data-from-scale={spec.fromScale}
             data-travel={spec.travel}
-            className="absolute inset-x-4 top-[calc(52px+env(safe-area-inset-top,0px)+8px)] overflow-hidden rounded-cb border border-cb-divider bg-cb-surface text-cb-text shadow-none"
+            className="absolute inset-x-4 top-[calc(52px+var(--safe-top,env(safe-area-inset-top,0px))+8px)] overflow-hidden rounded-cb border border-cb-divider bg-cb-surface text-cb-text shadow-none"
             initial={{ opacity: 0, scale: spec.fromScale }}
             animate={{
               opacity: 1,
