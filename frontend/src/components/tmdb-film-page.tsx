@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -100,7 +99,7 @@ function TmdbFilmPageContent({ tmdbId }: { tmdbId: number }) {
   }
 
   return (
-    <article className="relative min-h-screen bg-cb-bg pb-32">
+    <article className="relative min-h-screen bg-cb-bg pb-[calc(74px+env(safe-area-inset-bottom,0px))]">
       <div className="relative h-[42vh] min-h-[240px] bg-cb-surface">
         {film.backdrop_url ? (
           <img
@@ -140,48 +139,47 @@ function TmdbFilmPageContent({ tmdbId }: { tmdbId: number }) {
         </p>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-cb-divider bg-cb-bg px-cb-4 pb-[calc(var(--cb-space-3)+env(safe-area-inset-bottom,0px))] pt-cb-3">
-        <div className="mx-auto grid max-w-md grid-cols-3 items-end">
-          <div className="flex justify-center">
-            {film.trailer_url ? (
-              <a
-                href={film.trailer_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-11 min-w-11 flex-col items-center gap-1 text-cb-muted"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-cb-divider">
-                  <Icon name="play_arrow" size={22} />
-                </span>
-                <span className="font-ui text-cb-caption">Trailer</span>
-              </a>
-            ) : null}
-          </div>
-          <div className="flex justify-center">
-            <Button
-              type="button"
-              onClick={() => void add()}
-              disabled={added || addToWatchlist.isPending}
-              className="h-auto flex-col gap-1 bg-transparent p-0 text-cb-accent shadow-none hover:bg-transparent"
+      <div
+        data-testid="catalogue-action-bar"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-cb-divider bg-cb-bg pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        <div className="mx-auto flex h-[74px] max-w-7xl items-center p-2">
+          {film.trailer_url ? (
+            <a
+              href={film.trailer_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1"
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
-                <Icon name="add" size={28} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
+                <Icon name="play_arrow" size={22} />
               </span>
-              Add to watchlist
-            </Button>
-          </div>
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={() => setMoreOpen(true)}
-              className="flex min-h-11 min-w-11 flex-col items-center gap-1 text-cb-muted"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-cb-divider">
-                <Icon name="more_horiz" size={22} />
-              </span>
-              <span className="font-ui text-cb-caption">More</span>
-            </button>
-          </div>
+              <span className="font-ui text-cb-tab text-cb-text">Trailer</span>
+            </a>
+          ) : (
+            <span className="flex-1" />
+          )}
+          <button
+            type="button"
+            onClick={() => void add()}
+            disabled={added || addToWatchlist.isPending}
+            className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 disabled:opacity-50"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
+              <Icon name="add" size={22} />
+            </span>
+            <span className="font-ui text-cb-tab text-cb-accent">Add to watchlist</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
+              <Icon name="more_horiz" size={22} />
+            </span>
+            <span className="font-ui text-cb-tab text-cb-text">More</span>
+          </button>
         </div>
       </div>
 

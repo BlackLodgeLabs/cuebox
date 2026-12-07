@@ -183,23 +183,23 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
       <main
         className={
           filmDetail
-            ? "mx-auto w-full max-w-7xl px-0 py-0 pb-[calc(112px+env(safe-area-inset-bottom,0px))]"
+            ? "mx-auto w-full max-w-7xl px-0 py-0 pb-[calc(74px+env(safe-area-inset-bottom,0px))]"
             : catalogueFilm
               ? "mx-auto w-full max-w-7xl pb-[env(safe-area-inset-bottom,0px)]"
               : isHome
-                ? "mx-auto w-full max-w-7xl px-0 py-0 pb-[calc(90px+env(safe-area-inset-bottom,0px))]"
+                ? "mx-auto w-full max-w-7xl px-0 py-0 pb-[calc(74px+env(safe-area-inset-bottom,0px))]"
                 : questionnaire || recommendResults
                   ? cn(
                       "mx-auto w-full max-w-7xl px-4 md:px-12",
                       hideTabs
                         ? "pb-4"
-                        : "pb-[calc(90px+env(safe-area-inset-bottom,0px))]",
+                        : "pb-[calc(74px+env(safe-area-inset-bottom,0px))]",
                       "pt-2",
                     )
                   : moreSection
-                    ? "mx-auto w-full max-w-lg px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] pt-8"
+                    ? "mx-auto w-full max-w-lg px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] pt-8"
                     : cn(
-                        "mx-auto w-full max-w-7xl px-4 pb-[calc(90px+env(safe-area-inset-bottom,0px))] md:px-12",
+                        "mx-auto w-full max-w-7xl px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] md:px-12",
                         programmePreview ? "pt-2" : "pt-8",
                       )
         }
@@ -229,7 +229,7 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
         >
           <div
             data-shell-tabbar
-            className="mx-auto flex h-[90px] max-w-7xl items-stretch justify-around px-2"
+            className="mx-auto flex h-[74px] max-w-7xl items-center justify-around p-2"
           >
             {BOTTOM_TABS.map((tab) => {
               const active = programmeTonight

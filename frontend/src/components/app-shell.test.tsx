@@ -215,12 +215,14 @@ describe("AppShell", () => {
     expect(screen.queryByRole("link", { name: /review/i })).not.toBeInTheDocument();
   });
 
-  it("uses a 90px flat tab bar", () => {
+  it("uses a 74px flat tab bar", () => {
     renderShell();
 
     const tabBar = document.querySelector("[data-shell-tabbar]");
     expect(tabBar).not.toBeNull();
-    expect(tabBar!.className).toContain("h-[90px]");
+    expect(tabBar!.className).toContain("h-[74px]");
+    expect(tabBar!.className).toContain("p-2");
+    expect(tabBar!.className).toContain("items-center");
     expect(tabBar!.className).not.toMatch(/shadow/);
   });
 
@@ -230,7 +232,7 @@ describe("AppShell", () => {
 
     const main = document.querySelector("main");
     expect(main).not.toBeNull();
-    expect(main!.className).toContain("pb-[calc(90px+env(safe-area-inset-bottom,0px))]");
+    expect(main!.className).toContain("pb-[calc(74px+env(safe-area-inset-bottom,0px))]");
     expect(main!.className).not.toMatch(/\bpy-8\b/);
   });
 

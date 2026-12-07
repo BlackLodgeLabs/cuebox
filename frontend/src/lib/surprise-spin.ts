@@ -1,37 +1,34 @@
 /**
- * Surprise me uses the recommendation reel (420px/s cruise, the same
- * wind-down ease and amber highlight) and stops after about 7.2 seconds.
- * Spin and deceleration are the original 1s + 2s, scaled together so the
- * extra time is travel, not a pause. The amber flash stays the cue timings.
+ * Surprise me shares the recommendation reel: 420px/s cruise, the same
+ * amber highlight, and a centred landing. It cruises for most of a fixed
+ * ~7.2s, then a single cubic ease-out covers the final 38% of the travel.
  * It does not open a programme or write a History night.
  */
 
 import {
-  SHUFFLE_FRAME_CENTER_PX,
-  SHUFFLE_FRAME_STRIDE_PX,
   SHUFFLE_MOTION,
   fisherYates,
-  highlightOpacityAt,
-  shuffleSlowEase,
+  projectReel,
+  reelLandingOffsetPx,
   type ShuffleFrame,
   type ShufflePhase,
 } from "@/lib/recommendation-shuffle";
 
-/** Unscaled cruise. The live cruise and wind-down are both 2.2× this shape. */
-const SURPRISE_BASE_CRUISE_MS = 1000;
+/** Travel before the highlight. 38% of it is the cubic ease-out. */
+const SURPRISE_TRAVEL_MS = 6600;
+const SURPRISE_EASE_FRACTION = 0.38;
 
 export const SURPRISE_MOTION = {
   cruisePxPerSec: SHUFFLE_MOTION.cruisePxPerSec,
-  // 2.2× the original 1s cruise and 2s wind-down. The 0.6s amber flash
-  // stays put, so the reel is 7.2s and Find my pick is unchanged.
-  minCruiseMs: 2200,
-  slowMs: 4400,
+  minCruiseMs: Math.round(SURPRISE_TRAVEL_MS * (1 - SURPRISE_EASE_FRACTION)),
+  slowMs: Math.round(SURPRISE_TRAVEL_MS * SURPRISE_EASE_FRACTION),
+  /** Cubic ease-out. Quint would crawl longer at the stop. */
+  slowPower: 3,
   highlightRiseMs: SHUFFLE_MOTION.highlightRiseMs,
   highlightHoldMs: SHUFFLE_MOTION.highlightHoldMs,
   highlightFadeMs: SHUFFLE_MOTION.highlightFadeMs,
+  expandMs: 0,
 } as const;
-
-const SURPRISE_DURATION_SCALE = SURPRISE_MOTION.minCruiseMs / SURPRISE_BASE_CRUISE_MS;
 
 export const SURPRISE_SPIN_MS =
   SURPRISE_MOTION.minCruiseMs +
@@ -39,6 +36,14 @@ export const SURPRISE_SPIN_MS =
   SURPRISE_MOTION.highlightRiseMs +
   SURPRISE_MOTION.highlightHoldMs +
   SURPRISE_MOTION.highlightFadeMs;
+
+/** Distance a velocity-matched cubic ease covers in `slowMs`. */
+function surpriseEaseDistancePx(): number {
+  return (
+    (SURPRISE_MOTION.cruisePxPerSec * (SURPRISE_MOTION.slowMs / 1000)) /
+    SURPRISE_MOTION.slowPower
+  );
+}
 
 export function surprisePool<T>(nowPlaying: readonly T[], unwatched: readonly T[]): T[] {
   return nowPlaying.length > 0 ? [...nowPlaying] : [...unwatched];
@@ -69,35 +74,30 @@ export function buildSurpriseReel(input: {
   );
   const cycle = others.length > 0 ? others : [winner];
   const viewport = Math.max(320, input.viewportWidthPx);
-  // Land on the same frame the 1s cruise would, then scale that offset with
-  // the longer spin so the wind-down covers 2.2× the distance in 2.2× the time.
-  const baseCruiseEnd =
-    SURPRISE_MOTION.cruisePxPerSec * (SURPRISE_BASE_CRUISE_MS / 1000);
-  let baseIndex = Math.ceil(
-    (baseCruiseEnd + viewport / 2 - SHUFFLE_FRAME_CENTER_PX) / SHUFFLE_FRAME_STRIDE_PX,
-  );
-  if (baseIndex < 2) baseIndex = 2;
-  const baseLanding =
-    baseIndex * SHUFFLE_FRAME_STRIDE_PX + SHUFFLE_FRAME_CENTER_PX - viewport / 2;
-  const targetLanding = baseLanding * SURPRISE_DURATION_SCALE;
-  let index = Math.round(
-    (targetLanding - SHUFFLE_FRAME_CENTER_PX + viewport / 2) / SHUFFLE_FRAME_STRIDE_PX,
-  );
-  if (index < baseIndex) index = baseIndex;
   const cruiseEnd =
     SURPRISE_MOTION.cruisePxPerSec * (SURPRISE_MOTION.minCruiseMs / 1000);
-  while (
-    index * SHUFFLE_FRAME_STRIDE_PX + SHUFFLE_FRAME_CENTER_PX - viewport / 2 <
-    cruiseEnd
-  ) {
+  const ideal = cruiseEnd + surpriseEaseDistancePx();
+  let index = 0;
+  while (reelLandingOffsetPx({ index, containerWidthPx: viewport }) <= cruiseEnd) {
     index += 1;
+  }
+  let bestGap = Math.abs(
+    reelLandingOffsetPx({ index, containerWidthPx: viewport }) - ideal,
+  );
+  for (let candidate = index + 1; candidate <= index + 3; candidate += 1) {
+    const gap = Math.abs(
+      reelLandingOffsetPx({ index: candidate, containerWidthPx: viewport }) - ideal,
+    );
+    if (gap < bestGap) {
+      index = candidate;
+      bestGap = gap;
+    }
   }
   const frames: ShuffleFrame[] = [];
   for (let cell = 0; cell <= index + 2; cell += 1) {
     frames.push(cell === index ? winner : cycle[cell % cycle.length]!);
   }
-  const landingOffsetPx =
-    index * SHUFFLE_FRAME_STRIDE_PX + SHUFFLE_FRAME_CENTER_PX - viewport / 2;
+  const landingOffsetPx = reelLandingOffsetPx({ index, containerWidthPx: viewport });
   return { frames, landingIndex: index, landingOffsetPx };
 }
 
@@ -111,10 +111,6 @@ export function stepSurprise(
 } {
   const elapsed = Math.max(0, elapsedMs);
   const cruiseEnd = SURPRISE_MOTION.cruisePxPerSec * (SURPRISE_MOTION.minCruiseMs / 1000);
-  const highlightMs =
-    SURPRISE_MOTION.highlightRiseMs +
-    SURPRISE_MOTION.highlightHoldMs +
-    SURPRISE_MOTION.highlightFadeMs;
   if (elapsed < SURPRISE_MOTION.minCruiseMs) {
     return {
       phase: "cruise",
@@ -122,21 +118,15 @@ export function stepSurprise(
       highlightOpacity: 0,
     };
   }
-  if (elapsed < SURPRISE_MOTION.minCruiseMs + SURPRISE_MOTION.slowMs) {
-    const progress = (elapsed - SURPRISE_MOTION.minCruiseMs) / SURPRISE_MOTION.slowMs;
-    return {
-      phase: "slow",
-      offsetPx: cruiseEnd + (landingOffsetPx - cruiseEnd) * shuffleSlowEase(progress),
-      highlightOpacity: 0,
-    };
-  }
-  const afterLand = elapsed - SURPRISE_MOTION.minCruiseMs - SURPRISE_MOTION.slowMs;
-  if (afterLand < highlightMs) {
-    return {
-      phase: "highlight",
-      offsetPx: landingOffsetPx,
-      highlightOpacity: highlightOpacityAt(afterLand),
-    };
-  }
-  return { phase: "settled", offsetPx: landingOffsetPx, highlightOpacity: 0 };
+  const projected = projectReel(
+    SURPRISE_MOTION,
+    elapsed - SURPRISE_MOTION.minCruiseMs,
+    cruiseEnd,
+    landingOffsetPx,
+  );
+  return {
+    phase: projected.phase,
+    offsetPx: projected.offsetPx,
+    highlightOpacity: projected.highlightOpacity,
+  };
 }

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TmdbFilmPage } from "@/components/tmdb-film-page";
@@ -82,6 +82,19 @@ describe("TmdbFilmPage", () => {
     const trailer = screen.getByRole("link", { name: "Trailer" });
     expect(trailer).toHaveAttribute("href", "https://www.youtube.com/watch?v=trailer");
     expect(trailer).toHaveAttribute("target", "_blank");
+    const bar = screen.getByTestId("catalogue-action-bar");
+    expect(bar.firstElementChild?.className).toContain("h-[74px]");
+    expect(bar.firstElementChild?.className).toContain("items-center");
+    expect(bar.firstElementChild?.className).toContain("p-2");
+    for (const name of ["Trailer", "Add to watchlist", "More"]) {
+      const circle = within(bar).getByRole(name === "Trailer" ? "link" : "button", { name }).querySelector(".rounded-full");
+      expect(circle?.className).toContain("h-10");
+      expect(circle?.className).toContain("w-10");
+    }
+    expect(within(bar).getByRole("button", { name: "Add to watchlist" }).querySelector(".bg-cb-accent")).not.toBeNull();
+    const tmdbLogo = screen.getByAltText("TMDB");
+    expect(tmdbLogo).toHaveAttribute("src", "/logos/tmdb-primary-full.svg");
+    expect(tmdbLogo.className).toContain("h-[27px]");
 
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.queryByText("Overview")).not.toBeInTheDocument();

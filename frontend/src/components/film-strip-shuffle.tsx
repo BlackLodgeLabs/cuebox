@@ -2,12 +2,22 @@
 
 import {
   SHUFFLE_FRAME_STRIDE_PX,
+  SHUFFLE_FRAME_WINDOW_PX,
   SHUFFLE_MOTION,
+  SHUFFLE_STRIP_HEIGHT_PX,
   type ShuffleFrame,
   type ShufflePhase,
 } from "@/lib/recommendation-shuffle";
 
-const STRIP_HEIGHT = 196;
+/** Same readout on Surprise me and Cueing your pick. */
+export function FilmReelCaption({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <>
+      <h1 className="font-display text-[32px] font-bold leading-9 tracking-[0.01em]">{title}</h1>
+      <p className="mb-7 mt-2 font-mono text-xs tracking-[0.04em] text-cb-muted">{subtitle}</p>
+    </>
+  );
+}
 
 export function FilmStripShuffle({
   frames,
@@ -33,7 +43,7 @@ export function FilmStripShuffle({
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ height: STRIP_HEIGHT }}
+      style={{ height: SHUFFLE_STRIP_HEIGHT_PX }}
       data-testid="film-strip"
       data-cruise-px-s={SHUFFLE_MOTION.cruisePxPerSec}
       data-phase={phase}
@@ -83,31 +93,35 @@ export function FilmStripShuffle({
               key={`${frame.filmId}-${index}`}
               data-film-id={frame.filmId}
               data-landing={landing ? "true" : undefined}
-              className="relative h-full shrink-0"
+              className="flex h-full shrink-0 items-center justify-center"
               style={{ width: SHUFFLE_FRAME_STRIDE_PX }}
             >
-              {frame.backdropUrl ? (
-                <img
-                  src={frame.backdropUrl}
-                  alt=""
-                  data-still=""
-                  className="absolute bottom-[18px] left-[7px] right-[7px] top-[18px] object-cover"
-                />
-              ) : (
+              <div
+                className="relative overflow-hidden"
+                style={{
+                  width: SHUFFLE_FRAME_WINDOW_PX.width,
+                  height: SHUFFLE_FRAME_WINDOW_PX.height,
+                }}
+              >
+                {frame.backdropUrl ? (
+                  <img
+                    src={frame.backdropUrl}
+                    alt=""
+                    data-still=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div aria-hidden data-still="" className="h-full w-full bg-cb-surface" />
+                )}
                 <div
                   aria-hidden
-                  data-still=""
-                  className="absolute bottom-[18px] left-[7px] right-[7px] top-[18px] bg-cb-surface"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    opacity: landing ? highlightOpacity : 0,
+                    boxShadow: SHUFFLE_MOTION.highlightShadow,
+                  }}
                 />
-              )}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute bottom-[18px] left-[6px] right-[6px] top-[18px]"
-                style={{
-                  opacity: landing ? highlightOpacity : 0,
-                  boxShadow: SHUFFLE_MOTION.highlightShadow,
-                }}
-              />
+              </div>
             </div>
           );
         })}

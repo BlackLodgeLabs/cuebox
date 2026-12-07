@@ -161,6 +161,7 @@ describe("ProgrammeLayout fresh pick", () => {
       expect(lamb).toHaveTextContent("MUBI");
     });
     expect(screen.getByText("Runners-up")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "New pick" })).not.toBeInTheDocument();
   });
 });
 
