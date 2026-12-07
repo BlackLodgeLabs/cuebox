@@ -113,7 +113,7 @@ function TmdbFilmPageContent({ tmdbId }: { tmdbId: number }) {
           type="button"
           aria-label="Back"
           onClick={() => router.back()}
-          className="absolute left-4 top-[max(16px,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-cb-text"
+          className="absolute left-4 top-[max(16px,var(--safe-top,env(safe-area-inset-top,0px)))] flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-cb-text"
         >
           <Icon name="arrow_back" size={22} />
         </button>
