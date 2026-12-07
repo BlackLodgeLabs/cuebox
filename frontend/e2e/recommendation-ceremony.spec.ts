@@ -20,10 +20,7 @@ test.describe("Recommendation programme (mocked API)", () => {
       "href",
       "/history",
     );
-    await expect(page.getByRole("link", { name: "New pick" })).toHaveAttribute(
-      "href",
-      "/recommend",
-    );
+    await expect(page.getByRole("link", { name: "New pick" })).toHaveCount(0);
     await expect(
       page.getByRole("heading", { level: 2, name: "Ceremony Winner" }),
     ).toBeVisible();
