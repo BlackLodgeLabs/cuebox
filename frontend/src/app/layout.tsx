@@ -43,10 +43,31 @@ const ibmPlexMono = localFont({
 export const metadata: Metadata = {
   title: "Cuebox",
   description: "Choose what to watch from your Letterboxd watchlist",
+  applicationName: "Cuebox",
+  appleWebApp: {
+    capable: true,
+    title: "Cuebox",
+    statusBarStyle: "black-translucent",
+  },
+  // Next emits mobile-web-app-capable for appleWebApp.capable. iOS still
+  // reads the apple-prefixed tag before it uses the Home Screen title.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon-1024.png", sizes: "1024x1024", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
   viewportFit: "cover",
+  themeColor: "#0B0B0B",
 };
 
 export default function RootLayout({
