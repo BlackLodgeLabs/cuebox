@@ -14,16 +14,18 @@ export function SurpriseReel({
   frames,
   winnerId,
   viewportWidthPx,
-  onDone,
+  onLanded,
 }: {
   frames: ShuffleFrame[];
   winnerId: string;
   viewportWidthPx: number;
-  onDone: () => void;
+  /** Highlight has finished. The overlay stays mounted; the parent navigates. */
+  onLanded: () => void;
 }) {
   const reduced = useReducedMotion();
-  const onDoneRef = useRef(onDone);
-  onDoneRef.current = onDone;
+  const onLandedRef = useRef(onLanded);
+  onLandedRef.current = onLanded;
+  const landedRef = useRef(false);
   const stripRef = useRef<HTMLDivElement>(null);
   const arrangedRef = useRef<ReturnType<typeof buildSurpriseReel> | null>(null);
   const [arranged, setArranged] = useState<ReturnType<typeof buildSurpriseReel> | null>(null);
@@ -44,18 +46,17 @@ export function SurpriseReel({
   }, [frames, viewportWidthPx, winnerId]);
 
   useEffect(() => {
-    if (reduced) {
-      onDoneRef.current();
-      return;
-    }
-    if (!arranged) return;
+    if (reduced || !arranged) return;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const step = stepSurprise(now - start, arranged.landingOffsetPx);
       setVisual(step);
       if (step.phase === "settled") {
-        onDoneRef.current();
+        if (!landedRef.current) {
+          landedRef.current = true;
+          onLandedRef.current();
+        }
         return;
       }
       raf = requestAnimationFrame(tick);

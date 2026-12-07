@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { ArrivalRise } from "@/components/home-arrival";
 import { SectionHeader } from "@/components/section-header";
-import { SurpriseReel } from "@/components/surprise-reel";
+import { useSurpriseHandoff } from "@/components/surprise-handoff";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/error-state";
 import { useFilmWatchProviders } from "@/hooks/use-watch-providers";
@@ -107,20 +105,20 @@ function FilledHome({
   source: HomeFeature["source"];
   pool: FilmSummary[];
 }) {
-  const router = useRouter();
   const reduced = useReducedMotion();
+  const { start } = useSurpriseHandoff();
   const ukDate = ukCalendarDate(new Date());
   const rows = fillHomeRows(films, ukDate);
-  const [spin, setSpin] = useState<FilmSummary | null>(null);
 
   function surprise() {
     const pick = pickSurprise(pool);
     if (!pick) return;
-    if (reduced) {
-      router.push(`/watchlist/${pick.id}`);
-      return;
-    }
-    setSpin(pick);
+    start({
+      filmId: pick.id,
+      frames: pool.map(toFrame),
+      viewportWidthPx: typeof window === "undefined" ? 390 : window.innerWidth,
+      reduced,
+    });
   }
 
   return (
@@ -174,18 +172,6 @@ function FilledHome({
         </div>
       ) : null}
 
-      {spin ? (
-        <SurpriseReel
-          frames={pool.map(toFrame)}
-          winnerId={spin.id}
-          viewportWidthPx={typeof window === "undefined" ? 390 : window.innerWidth}
-          onDone={() => {
-            const id = spin.id;
-            setSpin(null);
-            router.push(`/watchlist/${id}`);
-          }}
-        />
-      ) : null}
     </div>
   );
 }
