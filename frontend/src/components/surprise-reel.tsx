@@ -49,8 +49,11 @@ export function SurpriseReel({
     if (reduced || !arranged) return;
     let raf = 0;
     const start = performance.now();
-    const tick = (now: number) => {
-      const step = stepSurprise(now - start, arranged.landingOffsetPx);
+    const tick = () => {
+      // One clock. jsdom's animation-frame timestamp does not share
+      // performance.now()'s origin, so on a slow worker elapsed stays
+      // negative and the reel never settles.
+      const step = stepSurprise(performance.now() - start, arranged.landingOffsetPx);
       setVisual(step);
       if (step.phase === "settled") {
         if (!landedRef.current) {
