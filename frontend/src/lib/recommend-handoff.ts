@@ -26,6 +26,10 @@ export function isScreenFadeSuppressed(pathname: string): boolean {
   return suppressedPath === pathname;
 }
 
+export function clearScreenFadeSuppression(): void {
+  suppressedPath = null;
+}
+
 /** Test-only reset. */
 export function __resetRecommendHandoffForTests(): void {
   settledSessions.clear();

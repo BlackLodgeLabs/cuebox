@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ChromeOverrideProvider, useTabBarOverride } from "@/components/chrome-override";
 import { FilmSearchCard } from "@/components/film-search-card";
+import { SurpriseHandoffProvider } from "@/components/surprise-handoff";
 import {
   HomeArrivalProvider,
   arrivalChromeTransition,
@@ -87,9 +88,11 @@ function SearchFocusOpener({ onOpen }: { onOpen: () => void }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <HomeArrivalProvider>
-      <ChromeOverrideProvider>
-        <AppShellFrame>{children}</AppShellFrame>
-      </ChromeOverrideProvider>
+        <ChromeOverrideProvider>
+          <SurpriseHandoffProvider>
+            <AppShellFrame>{children}</AppShellFrame>
+          </SurpriseHandoffProvider>
+        </ChromeOverrideProvider>
     </HomeArrivalProvider>
   );
 }

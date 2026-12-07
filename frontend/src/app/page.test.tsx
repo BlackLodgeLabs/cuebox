@@ -1,15 +1,17 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
+import { SurpriseHandoffProvider } from "@/components/surprise-handoff";
 import { createQueryWrapper } from "@/test/query-wrapper";
 
-const { useHomeFeatureMock, useHomeActiveFilmsMock, useFilmWatchProvidersMock, pushMock, reducedMotion } =
+const { useHomeFeatureMock, useHomeActiveFilmsMock, useFilmWatchProvidersMock, pushMock, prefetchMock, reducedMotion } =
   vi.hoisted(() => ({
     useHomeFeatureMock: vi.fn(),
     useHomeActiveFilmsMock: vi.fn(),
     useFilmWatchProvidersMock: vi.fn(),
     pushMock: vi.fn(),
+    prefetchMock: vi.fn(),
     reducedMotion: { current: true },
   }));
 
@@ -31,7 +33,8 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  usePathname: () => "/",
+  useRouter: () => ({ push: pushMock, prefetch: prefetchMock }),
 }));
 
 vi.mock("@/hooks/use-reduced-motion", () => ({
@@ -89,7 +92,9 @@ function renderHome() {
   const { Wrapper } = createQueryWrapper();
   return render(
     <Wrapper>
-      <HomePage />
+      <SurpriseHandoffProvider>
+        <HomePage />
+      </SurpriseHandoffProvider>
     </Wrapper>,
   );
 }
@@ -101,6 +106,7 @@ describe("Home", () => {
     useHomeActiveFilmsMock.mockReset();
     useFilmWatchProvidersMock.mockReset();
     pushMock.mockReset();
+    prefetchMock.mockReset();
     reducedMotion.current = true;
     document.body.style.pointerEvents = "";
     vi.restoreAllMocks();
@@ -199,16 +205,31 @@ describe("Home", () => {
     expect(screen.getByRole("heading", { name: "The Wicker Man" })).toBeInTheDocument();
   });
 
-  it("opens a random Now Playing film immediately when motion is reduced", async () => {
+  it("crossfades a reduced-motion surprise and keeps the cover up through navigation", async () => {
     const user = userEvent.setup();
     vi.spyOn(Math, "random").mockReturnValue(0);
+    let coveredAtPush = false;
+    pushMock.mockImplementation(() => {
+      coveredAtPush = Boolean(document.querySelector("[data-testid='surprise-reduced-crossfade']"));
+    });
     readyCatalogue();
     renderHome();
 
     await user.click(screen.getByRole("button", { name: "Surprise me" }));
 
-    expect(pushMock).toHaveBeenCalledWith("/watchlist/lamb");
+    expect(prefetchMock).toHaveBeenCalledWith("/watchlist/lamb");
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("surprise-reduced-crossfade")).toHaveAttribute(
+      "data-reduced-crossfade-ms",
+      "300",
+    );
     expect(screen.queryByTestId("surprise-reel")).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/watchlist/lamb");
+    });
+    expect(coveredAtPush).toBe(true);
+    expect(screen.getByTestId("surprise-reduced-crossfade")).toHaveAttribute("data-cover", "holding");
   });
 
   it("offers import when the active watchlist is empty", () => {
