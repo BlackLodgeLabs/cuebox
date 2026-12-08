@@ -136,6 +136,18 @@
   --cb-history-months: 1;
   --cb-history-perforation: 1;
 
+  /*
+   * Top chrome under a black-translucent status bar.
+   * --safe-top lets a test force the inset. Otherwise the real safe area is used.
+   * --status-gap is 20px only when that inset is non-zero (Home Screen app with
+   * a notch or Dynamic Island). A normal tab has a 0 inset, so the gap is 0
+   * and the layout matches a desktop or Safari tab. The status-bar test page
+   * sets --status-gap inline to preview other values.
+   */
+  --top-inset: var(--safe-top, env(safe-area-inset-top, 0px));
+  --status-gap: clamp(0px, calc(var(--top-inset) * 100), 20px);
+  --top-chrome: calc(var(--top-inset) + var(--status-gap));
+
   /* shadcn variables point at Cuebox tokens */
   --background: var(--cb-bg);
   --foreground: var(--cb-text);

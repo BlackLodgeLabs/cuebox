@@ -148,7 +148,7 @@ export function RecommendQuestionnaire({
 
   return (
     <div
-      className="flex h-[calc(100dvh-1.5rem)] flex-col"
+      className="flex h-[calc(100dvh-1.5rem-var(--top-chrome))] flex-col"
       data-testid="questionnaire-content"
       data-step={step.id}
     >

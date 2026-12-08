@@ -204,7 +204,7 @@ function FeatureHero({
   const eyebrow = source === "services" || source === "watchlist" ? EYEBROW[source] : null;
 
   return (
-    <section className="relative -mt-[52px] min-h-[70svh]">
+    <section className="relative -mt-[calc(52px+var(--top-chrome))] min-h-[70svh]">
       {film ? (
         <Link
           href={`/watchlist/${film.id}`}

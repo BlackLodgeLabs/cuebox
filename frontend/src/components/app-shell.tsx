@@ -155,7 +155,7 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1 }}
           transition={chrome}
           className={cn(
-            "sticky top-0 z-40 pt-[var(--safe-top,env(safe-area-inset-top,0px))]",
+            "sticky top-0 z-40 pt-[var(--top-chrome)]",
             isHome && !scrolled ? "bg-transparent" : "bg-cb-bg",
           )}
         >
@@ -200,14 +200,14 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
                       hideTabs
                         ? "pb-4"
                         : "pb-[calc(74px+env(safe-area-inset-bottom,0px))]",
-                      "pt-[calc(8px+var(--safe-top,env(safe-area-inset-top,0px)))]",
+                      "pt-[calc(8px+var(--top-chrome))]",
                     )
                   : moreSection
                     ? "mx-auto w-full max-w-lg px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] pt-8"
                     : cn(
                         "mx-auto w-full max-w-7xl px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] md:px-12",
                         programmePreview && hideHeader
-                          ? "pt-[calc(8px+var(--safe-top,env(safe-area-inset-top,0px)))]"
+                          ? "pt-[calc(8px+var(--top-chrome))]"
                           : programmePreview
                             ? "pt-2"
                             : "pt-8",

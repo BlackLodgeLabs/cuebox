@@ -190,7 +190,7 @@ describe("AppShell", () => {
 
     const header = document.querySelector("header");
     expect(header).not.toBeNull();
-    expect(header!.className).toMatch(/safe-area-inset-top/);
+    expect(header!.className).toContain("pt-[var(--top-chrome)]");
   });
 
   it("shows a visual Search films field and the wordmark in a 52px header", () => {
@@ -198,7 +198,7 @@ describe("AppShell", () => {
 
     const header = document.querySelector("header");
     expect(header).not.toBeNull();
-    expect(header!.className).toMatch(/safe-area-inset-top/);
+    expect(header!.className).toContain("pt-[var(--top-chrome)]");
 
     const row = document.querySelector("[data-shell-header]");
     expect(row).not.toBeNull();
