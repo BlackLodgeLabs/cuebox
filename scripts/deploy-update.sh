@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Deploy an updated Cuebox release on a Docker Compose server (LAN or local).
 # Backs up Postgres, pulls git, rebuilds images, restarts the stack, and verifies health.
 set -euo pipefail
