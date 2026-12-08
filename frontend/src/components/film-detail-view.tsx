@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -45,6 +45,11 @@ interface FilmDetailViewProps {
   isStatusPending?: boolean;
   /** False on the lighter not-on-watchlist page, which has no Close to this. */
   onWatchlist?: boolean;
+  /**
+   * Replaces the action buttons inside the shipped 74px bar.
+   * Only the status-bar test page sets this. Remove with STATUS_BAR_TEST.
+   */
+  actionBar?: ReactNode;
 }
 
 const LETTERBOXD_UNKNOWN_DATE = "1984-09-28";
@@ -196,6 +201,7 @@ export function FilmDetailView({
   onRemove,
   isStatusPending = false,
   onWatchlist = true,
+  actionBar,
 }: FilmDetailViewProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -236,18 +242,30 @@ export function FilmDetailView({
 
   useEffect(() => {
     const node = titleSentinelRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
     const header = document.querySelector("[data-testid='film-sticky-header']");
-    const measured = header?.getBoundingClientRect().height ?? 0;
-    const top = measured > 0 ? Math.round(measured) : 48;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setCompact(entry ? !entry.isIntersecting : false);
-      },
-      { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    if (!node || !header || typeof IntersectionObserver === "undefined") return;
+
+    let observer: IntersectionObserver | null = null;
+    const observe = () => {
+      observer?.disconnect();
+      const measured = header.getBoundingClientRect().height;
+      const top = measured > 0 ? Math.round(measured) : 48;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          setCompact(entry ? !entry.isIntersecting : false);
+        },
+        { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 },
+      );
+      observer.observe(node);
+    };
+    observe();
+    const resize =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(observe);
+    resize?.observe(header);
+    return () => {
+      observer?.disconnect();
+      resize?.disconnect();
+    };
   }, []);
 
   const enrichmentPending = !metadata && !semantic;
@@ -290,7 +308,7 @@ export function FilmDetailView({
       <div
         data-testid="film-sticky-header"
         className={cn(
-          "sticky top-0 z-30 pt-[var(--safe-top,env(safe-area-inset-top,0px))]",
+          "sticky top-0 z-30 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))]",
           compact ? "border-b border-cb-divider bg-cb-bg" : "bg-transparent",
         )}
       >
@@ -331,7 +349,7 @@ export function FilmDetailView({
         </div>
       </div>
 
-      <div className="relative -mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))] h-[448px] overflow-hidden bg-cb-surface">
+      <div className="relative -mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))] h-[448px] overflow-hidden bg-cb-surface">
         {metadata?.backdrop_url && (
           <Image
             src={metadata.backdrop_url}
@@ -385,7 +403,7 @@ export function FilmDetailView({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           className={cn(
-            "sticky top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))] z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
+            "sticky top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))] z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
           )}
         >
           {["Overview", "Watch", "You"].map((name) => (
@@ -567,53 +585,57 @@ export function FilmDetailView({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-cb-divider bg-cb-bg pb-[env(safe-area-inset-bottom,0px)]"
       >
         <div className="mx-auto flex h-[74px] max-w-7xl items-center p-2">
-          <BarButton label="Watch" tone="primary" pressable onClick={() => setWatchSheetOpen(true)}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
-              <Icon name="tv" size={22} />
-            </span>
-          </BarButton>
-          <BarButton
-            label={watchedLabel}
-            tone={watchedLabel === "Watched" ? "active" : "idle"}
-            onClick={openLoggedWatch}
-          >
-            <span
-              className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                watchedLabel === "Watched"
-                  ? "bg-cb-teal text-cb-ink"
-                  : "border-2 border-cb-teal bg-transparent text-cb-teal",
-              )}
-            >
-              <Icon name="visibility" size={22} />
-            </span>
-          </BarButton>
-          {metadata?.imdb_id ? (
-            <a
-              href={`https://www.imdb.com/title/${metadata.imdb_id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6C700]">
-                <img
-                  src="/logos/imdb-glyph-black.svg"
-                  alt="IMDb"
-                  width={26}
-                  height={11}
-                  className="h-auto w-[26px]"
-                />
-              </span>
-              <span aria-hidden="true" className="font-ui text-cb-tab text-cb-text">
-                IMDb
-              </span>
-            </a>
-          ) : null}
-          <BarButton label="More" tone="idle" onClick={() => setMoreOpen(true)}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
-              <Icon name="more_vert" size={22} />
-            </span>
-          </BarButton>
+          {actionBar ?? (
+            <>
+              <BarButton label="Watch" tone="primary" pressable onClick={() => setWatchSheetOpen(true)}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-accent text-cb-ink shadow-glow motion-reduce:shadow-none">
+                  <Icon name="tv" size={22} />
+                </span>
+              </BarButton>
+              <BarButton
+                label={watchedLabel}
+                tone={watchedLabel === "Watched" ? "active" : "idle"}
+                onClick={openLoggedWatch}
+              >
+                <span
+                  className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                    watchedLabel === "Watched"
+                      ? "bg-cb-teal text-cb-ink"
+                      : "border-2 border-cb-teal bg-transparent text-cb-teal",
+                  )}
+                >
+                  <Icon name="visibility" size={22} />
+                </span>
+              </BarButton>
+              {metadata?.imdb_id ? (
+                <a
+                  href={`https://www.imdb.com/title/${metadata.imdb_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6C700]">
+                    <img
+                      src="/logos/imdb-glyph-black.svg"
+                      alt="IMDb"
+                      width={26}
+                      height={11}
+                      className="h-auto w-[26px]"
+                    />
+                  </span>
+                  <span aria-hidden="true" className="font-ui text-cb-tab text-cb-text">
+                    IMDb
+                  </span>
+                </a>
+              ) : null}
+              <BarButton label="More" tone="idle" onClick={() => setMoreOpen(true)}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cb-text/10 text-cb-text">
+                  <Icon name="more_vert" size={22} />
+                </span>
+              </BarButton>
+            </>
+          )}
         </div>
       </div>
 

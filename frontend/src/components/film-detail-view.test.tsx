@@ -389,15 +389,17 @@ describe("FilmDetailView", () => {
   it("places the sticky header and tabs below a forced top safe area", () => {
     render(<FilmDetailView film={readyFilm} />);
     const header = screen.getByTestId("film-sticky-header");
-    expect(header.className).toContain("pt-[var(--safe-top,env(safe-area-inset-top,0px))]");
+    expect(header.className).toContain(
+      "pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))]",
+    );
     expect(header.className).toContain("top-0");
     const row = header.firstElementChild as HTMLElement;
     expect(row.className).toContain("h-12");
     expect(header.nextElementSibling?.className).toContain(
-      "-mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))]",
+      "-mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))]",
     );
     expect(screen.getByRole("tablist").className).toContain(
-      "top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px)))]",
+      "top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))]",
     );
     expect(screen.getByTestId("film-action-bar").className).toContain(
       "pb-[env(safe-area-inset-bottom,0px)]",
