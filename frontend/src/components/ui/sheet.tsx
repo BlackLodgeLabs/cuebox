@@ -108,6 +108,33 @@ interface SheetContentProps
   side?: SheetSide;
 }
 
+function isNativeDateInput(target: EventTarget | null): target is HTMLInputElement {
+  return target instanceof HTMLInputElement && target.type === "date";
+}
+
+/**
+ * Vaul (and the RemoveScroll it nests) listens on `document` in the capture
+ * phase. On iOS that handler calls `preventDefault()` on touchend and shifts
+ * the focused control with `translateY(-2000px)`. Both cancel the native date
+ * picker. This component is rendered inside the drawer content so its layout
+ * effect runs before those parents and can stop their listeners.
+ */
+function NativeDatePickerGuard() {
+  React.useLayoutEffect(() => {
+    function release(event: Event) {
+      if (!isNativeDateInput(event.target)) return;
+      event.stopImmediatePropagation();
+    }
+    document.addEventListener("touchend", release, true);
+    document.addEventListener("focus", release, true);
+    return () => {
+      document.removeEventListener("touchend", release, true);
+      document.removeEventListener("focus", release, true);
+    };
+  }, []);
+  return null;
+}
+
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof Drawer.Content>,
   SheetContentProps
@@ -167,6 +194,7 @@ const SheetContent = React.forwardRef<
           api.gesture.current.dragPx = side === "left" || side === "right" ? dx : dy;
         }}
       >
+        <NativeDatePickerGuard />
         <Drawer.Handle className="cb-sheet-handle" aria-hidden />
         <Drawer.Close className="absolute right-4 top-4 rounded-cb text-cb-muted hover:text-cb-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-accent">
           <Icon name="close" size={16} />

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WatchReviewDialog } from "@/components/watch-review-dialog";
@@ -278,7 +278,7 @@ describe("WatchReviewDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Add a date" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Add a date")).toBeInTheDocument();
     expect(screen.queryByText("1984")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -286,6 +286,102 @@ describe("WatchReviewDialog", () => {
       filmId: "film-1",
       watchId: "watch-1",
       body: { score: 3, watched_at: null, notes: null },
+    });
+    expect(JSON.stringify(updateMutateAsync.mock.calls)).not.toContain("1984-09-28");
+  });
+
+  it("saves a non-today date chosen from the picker", async () => {
+    const user = userEvent.setup();
+    updateMutateAsync.mockResolvedValue({ id: "watch-1" });
+    const onOpenChange = vi.fn();
+    render(
+      <WatchReviewDialog
+        open
+        mode="edit"
+        filmId="film-1"
+        filmTitle="The Wicker Man"
+        watchId="watch-1"
+        initialScore={4}
+        initialWatchedAt="2026-11-02"
+        initialNotes=""
+        onOpenChange={onOpenChange}
+      />,
+    );
+
+    const picker = screen.getByLabelText("Pick a date");
+    expect(picker).toHaveAttribute("type", "date");
+    expect(picker).toHaveAttribute("data-vaul-no-drag", "");
+    expect(picker.className).not.toContain("sr-only");
+    expect(picker.className).toContain("inset-0");
+    expect(picker).not.toHaveAttribute("tabindex", "-1");
+
+    const blocked = vi.fn();
+    document.addEventListener("focus", blocked, true);
+    picker.focus();
+    expect(blocked).not.toHaveBeenCalled();
+    document.removeEventListener("focus", blocked, true);
+
+    const heardByParent = vi.fn();
+    picker.parentElement?.addEventListener("pointerdown", heardByParent);
+    fireEvent.pointerDown(picker);
+    expect(heardByParent).not.toHaveBeenCalled();
+
+    const showPicker = vi.fn();
+    Object.defineProperty(picker, "showPicker", { configurable: true, value: showPicker });
+    fireEvent.click(picker);
+    expect(showPicker).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(picker, { target: { value: "1984-09-28" } });
+    expect(screen.getByText("2 Nov 2026")).toBeInTheDocument();
+    expect(screen.queryByText("28 Sep 1984")).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(picker);
+    fireEvent.change(picker, { target: { value: "2024-06-15" } });
+    expect(screen.getByText("15 Jun 2024")).toBeInTheDocument();
+    expect(updateMutateAsync).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(updateMutateAsync).toHaveBeenCalledTimes(1);
+    expect(updateMutateAsync).toHaveBeenCalledWith({
+      filmId: "film-1",
+      watchId: "watch-1",
+      body: {
+        score: 4,
+        watched_at: "2024-06-15",
+        notes: null,
+      },
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("patches a non-today date onto a watch logged from the create sheet", async () => {
+    const user = userEvent.setup();
+    createMutateAsync.mockResolvedValue(savedWatch(4));
+    updateMutateAsync.mockResolvedValue({ id: "watch-1" });
+    renderCreate();
+
+    await user.click(screen.getByRole("radio", { name: "4 stars" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Pick a date")).toBeEnabled();
+    });
+
+    fireEvent.change(screen.getByLabelText("Pick a date"), {
+      target: { value: "2019-01-20" },
+    });
+
+    expect(screen.getByText("20 Jan 2019")).toBeInTheDocument();
+    expect(updateMutateAsync).toHaveBeenCalledWith({
+      filmId: "film-1",
+      watchId: "watch-1",
+      body: { watched_at: "2019-01-20" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Clear date" }));
+    expect(screen.getByLabelText("Add a date")).toBeInTheDocument();
+    expect(updateMutateAsync).toHaveBeenCalledWith({
+      filmId: "film-1",
+      watchId: "watch-1",
+      body: { watched_at: null },
     });
     expect(JSON.stringify(updateMutateAsync.mock.calls)).not.toContain("1984-09-28");
   });

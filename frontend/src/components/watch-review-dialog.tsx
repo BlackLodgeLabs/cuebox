@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HalfStarRatingInput } from "@/components/half-star-rating-input";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
@@ -81,6 +81,69 @@ function revealDelayMs(
   return last * spec.staggerMs + spec.fillMs + spec.bounceMs + spec.savedDelayMs;
 }
 
+function isIos(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+function WatchedDateInput({
+  label,
+  today,
+  value,
+  disabled,
+  onCommit,
+}: {
+  label: string;
+  today: string;
+  value: string;
+  disabled: boolean;
+  onCommit: (next: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    // Native, on the input itself, before the event reaches the drawer.
+    // React's onPointerDown runs too late: Vaul has already captured the
+    // pointer, and iOS / Chrome then never open the calendar.
+    function keepGesture(event: PointerEvent) {
+      event.stopPropagation();
+    }
+    input.addEventListener("pointerdown", keepGesture);
+    return () => input.removeEventListener("pointerdown", keepGesture);
+  }, []);
+  return (
+    <input
+      ref={ref}
+      type="date"
+      aria-label={label}
+      max={today}
+      value={value}
+      disabled={disabled}
+      data-vaul-no-drag=""
+      // Full-size overlay, not a clipped 1px input. iOS Safari opens the
+      // wheel from the tap itself. Desktop Chrome does not, once the
+      // pointerdown is stopped so Vaul cannot capture it, so open it there.
+      onClick={(event) => {
+        if (isIos()) return;
+        const input = event.currentTarget;
+        if (typeof input.showPicker !== "function") return;
+        try {
+          input.showPicker();
+        } catch {
+          // The input is still the control if the browser refuses showPicker().
+        }
+      }}
+      onChange={(event) => onCommit(event.target.value)}
+      className="absolute inset-0 z-10 h-full w-full cursor-pointer touch-manipulation text-[16px] opacity-0 disabled:cursor-not-allowed"
+    />
+  );
+}
+
 export function WatchReviewDialog({
   filmId,
   filmTitle,
@@ -100,7 +163,6 @@ export function WatchReviewDialog({
   const create = useCreateFilmWatch();
   const update = useUpdateFilmWatch();
   const remove = useDeleteFilmWatch();
-  const dateRef = useRef<HTMLInputElement>(null);
   const savedNoteRef = useRef("");
 
   const [score, setScore] = useState<number | null>(null);
@@ -188,16 +250,6 @@ export function WatchReviewDialog({
       await update.mutateAsync({ filmId, watchId, body: { score: next } });
     } catch {
       // The hook toasts. Keep the star the user tapped.
-    }
-  }
-
-  function openDatePicker() {
-    const input = dateRef.current;
-    if (!input) return;
-    try {
-      input.showPicker();
-    } catch {
-      input.focus();
     }
   }
 
@@ -350,45 +402,45 @@ export function WatchReviewDialog({
               ) : null}
 
               <div className={cn("flex flex-col gap-3", mode === "create" ? "mt-5" : "mt-4")}>
-                <div className="flex min-h-11 w-full items-center gap-2.5 rounded-cb border border-cb-divider bg-cb-surface px-3 font-ui text-cb-ui">
-                  <button
-                    type="button"
-                    aria-label={dateLabel}
-                    disabled={!inputsReady}
-                    onClick={openDatePicker}
-                    className="flex min-h-11 flex-1 items-center gap-2.5 text-left disabled:opacity-50"
-                  >
-                    <Icon name="calendar_today" size={18} className="text-cb-muted" />
-                    <span className={watchedAt ? "text-cb-text" : "text-cb-muted"}>
-                      {watchedAt ? formatIsoDate(watchedAt) : "Add a date"}
+                <div
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-2.5 rounded-cb border border-cb-divider bg-cb-surface px-3 font-ui text-cb-ui",
+                    !inputsReady && "opacity-50",
+                  )}
+                >
+                  <div className="relative flex min-h-11 flex-1 items-center">
+                    <span className="pointer-events-none flex items-center gap-2.5" aria-hidden="true">
+                      <Icon name="calendar_today" size={18} className="text-cb-muted" />
+                      <span className={watchedAt ? "text-cb-text" : "text-cb-muted"}>
+                        {watchedAt ? formatIsoDate(watchedAt) : "Add a date"}
+                      </span>
                     </span>
-                  </button>
+                    <WatchedDateInput
+                      label={dateLabel}
+                      today={today}
+                      value={watchedAt}
+                      disabled={!inputsReady}
+                      onCommit={commitDate}
+                    />
+                  </div>
                   {watchedAt ? (
                     <button
                       type="button"
                       aria-label="Clear date"
                       disabled={!inputsReady}
-                      className="flex h-7 w-7 items-center justify-center text-cb-muted"
+                      className="relative z-20 flex h-7 w-7 items-center justify-center text-cb-muted"
+                      onPointerDown={(event) => event.stopPropagation()}
                       onClick={() => commitDate("")}
                     >
                       <Icon name="close" size={16} />
                     </button>
                   ) : null}
                 </div>
-                <input
-                  ref={dateRef}
-                  type="date"
-                  aria-label="Watched date"
-                  max={today}
-                  value={watchedAt}
-                  onChange={(event) => commitDate(event.target.value)}
-                  className="sr-only"
-                  tabIndex={-1}
-                />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={!inputsReady}
+                    onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => commitDate(today)}
                     className={cn(
                       "inline-flex min-h-9 items-center rounded-cb border px-3.5 font-ui text-[13px] font-medium",
@@ -399,14 +451,23 @@ export function WatchReviewDialog({
                   >
                     Today
                   </button>
-                  <button
-                    type="button"
-                    disabled={!inputsReady}
-                    onClick={openDatePicker}
-                    className="inline-flex min-h-9 items-center rounded-cb border border-cb-divider px-3.5 font-ui text-[13px] font-medium text-cb-text"
+                  <div
+                    className={cn(
+                      "relative inline-flex min-h-9 items-center rounded-cb border border-cb-divider px-3.5 font-ui text-[13px] font-medium text-cb-text",
+                      !inputsReady && "opacity-50",
+                    )}
                   >
-                    Pick a date
-                  </button>
+                    <span className="pointer-events-none" aria-hidden="true">
+                      Pick a date
+                    </span>
+                    <WatchedDateInput
+                      label="Pick a date"
+                      today={today}
+                      value={watchedAt}
+                      disabled={!inputsReady}
+                      onCommit={commitDate}
+                    />
+                  </div>
                 </div>
                 <textarea
                   aria-label="Write a note"
