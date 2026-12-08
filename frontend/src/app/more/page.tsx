@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { PageContainer } from "@/components/page-container";
 import { usePendingReviewCount } from "@/hooks/use-films";
+import { STATUS_BAR_TEST, STATUS_BAR_TEST_PATH } from "@/lib/dev-flags";
 
 const MORE_DESTINATIONS = [
   {
@@ -42,6 +43,18 @@ const MORE_DESTINATIONS = [
 export default function MorePage() {
   const { data: pendingCount } = usePendingReviewCount();
   const reviewCount = typeof pendingCount === "number" && pendingCount > 0 ? pendingCount : null;
+  const destinations = STATUS_BAR_TEST
+    ? [
+        ...MORE_DESTINATIONS.slice(0, 4),
+        {
+          href: STATUS_BAR_TEST_PATH,
+          label: "Status bar test",
+          description: "Find the gap under the iPhone status bar.",
+          icon: "straighten",
+        },
+        ...MORE_DESTINATIONS.slice(4),
+      ]
+    : MORE_DESTINATIONS;
 
   return (
     <PageContainer className="space-y-6">
@@ -56,7 +69,7 @@ export default function MorePage() {
         aria-label="More destinations"
         className="divide-y divide-cb-divider border-y border-cb-divider"
       >
-        {MORE_DESTINATIONS.map((item) => (
+        {destinations.map((item) => (
           <Link
             key={item.href}
             href={item.href}

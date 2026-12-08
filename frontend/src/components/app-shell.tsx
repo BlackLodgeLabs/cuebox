@@ -15,6 +15,7 @@ import {
 import { Icon } from "@/components/icon";
 import { Wordmark } from "@/components/wordmark";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { STATUS_BAR_TEST, STATUS_BAR_TEST_PATH } from "@/lib/dev-flags";
 import { noteInAppLocation } from "@/lib/in-app-history";
 import { screenMotion } from "@/lib/motion";
 import { isScreenFadeSuppressed } from "@/lib/recommend-handoff";
@@ -99,7 +100,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function AppShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const filmDetail = isFilmDetailPath(pathname);
+  const filmDetail =
+    isFilmDetailPath(pathname) ||
+    (STATUS_BAR_TEST && pathname === STATUS_BAR_TEST_PATH);
   const catalogueFilm = isCatalogueFilmPath(pathname);
   const reduced = useReducedMotion();
   const screen = screenMotion(reduced);

@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MorePage from "@/app/more/page";
+import { STATUS_BAR_TEST, STATUS_BAR_TEST_PATH } from "@/lib/dev-flags";
 import { createQueryWrapper } from "@/test/query-wrapper";
 
 const pendingCount = vi.hoisted(() => ({
@@ -63,6 +64,7 @@ describe("MorePage", () => {
         "/settings/services",
         "/settings/sync",
         "/import",
+        ...(STATUS_BAR_TEST ? [STATUS_BAR_TEST_PATH] : []),
         "/review",
       ]);
     });
