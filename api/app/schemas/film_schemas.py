@@ -1,6 +1,7 @@
 """Film API schemas per api-contracts.md §4."""
 
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,6 +32,11 @@ class FilmSummary(BaseModel):
     director: str | None = None
     runtime: int | None = None
     genres: list[str] = Field(default_factory=list)
+    backdrop_url: str | None = None
+    synopsis: str | None = None
+    tones: list[str] = Field(default_factory=list)
+    emotional_outcomes: list[str] = Field(default_factory=list)
+    latest_score: float | None = None
     created_at: datetime
     updated_at: datetime
     removed_at: datetime | None = None
@@ -39,9 +45,55 @@ class FilmSummary(BaseModel):
     pending_watch: "FilmWatchSummary | None" = None
 
 
+class GenreListResponse(BaseModel):
+    data: list[str]
+
+
 class FilmListResponse(BaseModel):
     data: list[FilmSummary]
     pagination: PaginationMeta
+
+
+class HomeFeatureResponse(BaseModel):
+    """Daily hero. `now_playing` is the unwatched watchlist that streams on My services."""
+
+    uk_date: str
+    source: Literal["services", "watchlist", "empty"]
+    film: FilmSummary | None = None
+    now_playing: list[FilmSummary] = Field(default_factory=list)
+
+
+class SimilarFilm(FilmSummary):
+    """Watchlist neighbour returned by close-to-this similarity."""
+
+    semantic_line: str | None = None
+
+
+class FilmTrailerResponse(BaseModel):
+    url: str | None
+    name: str | None = None
+    site: str | None = None
+
+
+class TmdbFilmResponse(BaseModel):
+    tmdb_id: int
+    title: str
+    year: int | None
+    overview: str | None
+    backdrop_url: str | None
+    poster_url: str | None
+    genres: list[str] = Field(default_factory=list)
+    runtime: int | None
+    director: str | None
+    tmdb_rating: float | None
+    trailer_url: str | None
+    film_id: UUID | None = None
+    status: str | None = None
+
+
+class FilmCastMember(BaseModel):
+    name: str
+    character: str | None = None
 
 
 class FilmMetadataBlock(BaseModel):
@@ -55,6 +107,9 @@ class FilmMetadataBlock(BaseModel):
     original_language: str | None = None
     country: str | None = None
     director: str | None = None
+    writers: list[str] = Field(default_factory=list)
+    cast: list[FilmCastMember] = Field(default_factory=list)
+    studios: list[str] = Field(default_factory=list)
     tmdb_rating: float | None = None
     rotten_tomatoes_score: int | None = None
     letterboxd_rating: float | None = None
@@ -98,7 +153,7 @@ class FilmDetail(BaseModel):
 class FilmWatchSummary(BaseModel):
     id: UUID
     score: float | None
-    watched_at: date
+    watched_at: date | None
     notes: str | None = None
     source: str
     is_pending: bool

@@ -80,7 +80,7 @@ Agents (and product) should think in **dimensions and operations**, not every En
 - **Operations:** `count`, `list`, `sum` / `avg`, histograms, `top_n`.
 - **Ask tool layer:** a small allowlisted set (e.g. `query_films`) that maps natural language → validated filters → SQLAlchemy — never free-form SQL. Unsupported questions should refuse clearly rather than invent numbers.
 
-Cast-heavy #51 scenarios may need schema work first (today metadata stores `director` more reliably than structured cast). Time-bounded “watched this year” and personal-rating questions can use `film_watches` from [#93](#shipped-watched-film-review) (plus Letterboxd import from [#89](#shipped-letterboxd-watched-history-import)); watched-vs-watchlist scope uses [#115](#shipped-cuebox-owned-library-lifecycle) status tabs. See watch-status and `film_watches` in [database-design.md](database-design.md).
+Writers, main cast (top five billed names, with character when TMDB has one), and studios now live on `film_metadata` next to `director`. Cast-heavy #51 scenarios can filter those columns; they no longer need a new credits table first. Time-bounded “watched this year” and personal-rating questions can use `film_watches` from [#93](#shipped-watched-film-review) (plus Letterboxd import from [#89](#shipped-letterboxd-watched-history-import)); watched-vs-watchlist scope uses [#115](#shipped-cuebox-owned-library-lifecycle) status tabs. See watch-status and `film_watches` in [database-design.md](database-design.md).
 
 ### Suggested sequencing (not a schedule)
 

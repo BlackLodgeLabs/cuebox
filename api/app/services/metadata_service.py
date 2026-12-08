@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppError, conflict, not_found
 from app.database.enums import EnrichmentStatus, FilmStatus, ReviewStatus, ReviewType
 from app.database.models import Film
-from app.providers.tmdb import TMDB_SEARCH_PAGE_SIZE, TmdbClient, TmdbMovieDetails, TmdbSearchResult
+from app.providers.tmdb import (
+    TMDB_SEARCH_PAGE_SIZE,
+    TmdbClient,
+    TmdbMovieDetails,
+    TmdbSearchResult,
+    credit_column_values,
+)
 from app.repositories import (
     film_metadata_repository,
     film_repository,
@@ -28,6 +34,14 @@ from app.services.confidence import compute_confidence, confidence_action
 from app.services.enrichment_pipeline import mark_film_failed, sync_import_job_progress
 from app.services.letterboxd_uri import normalize_pasted_uri
 from app.services.provider_service import ProviderService
+from app.services.rating_quality import usable_tmdb_rating
+
+
+def _stored_tmdb_rating(details: TmdbMovieDetails) -> Decimal | None:
+    usable = usable_tmdb_rating(details.vote_average, details.vote_count)
+    if usable is None:
+        return None
+    return Decimal(str(usable))
 
 logger = logging.getLogger(__name__)
 
@@ -444,9 +458,8 @@ class MetadataService:
             original_language=details.original_language,
             country=details.country,
             director=details.director,
-            tmdb_rating=Decimal(str(details.vote_average))
-            if details.vote_average is not None
-            else None,
+            **credit_column_values(details),
+            tmdb_rating=_stored_tmdb_rating(details),
             rotten_tomatoes_score=rt_score,
             poster_url=TmdbClient.poster_url(details.poster_path),
             backdrop_url=TmdbClient.backdrop_url(details.backdrop_path),

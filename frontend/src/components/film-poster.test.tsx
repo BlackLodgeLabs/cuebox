@@ -11,22 +11,28 @@ vi.mock("next/image", () => ({
     alt,
     src,
     onError,
+    onLoad,
     fill,
     width,
     height,
+    className,
   }: {
     alt: string;
     src?: string;
     onError?: () => void;
+    onLoad?: () => void;
     fill?: boolean;
     width?: number;
     height?: number;
+    className?: string;
   }) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={alt}
       src={src}
       onError={onError}
+      onLoad={onLoad}
+      className={className}
       data-fill={fill ? "true" : undefined}
       data-width={width}
       data-height={height}
@@ -39,6 +45,14 @@ describe("FilmPoster", () => {
     render(<FilmPoster src={null} alt="Missing" />);
     expect(screen.getByText("NO POSTER")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("keeps a fixed width so a flex row cannot squash it", () => {
+    render(<FilmPoster src={null} alt="Missing" size="sm" />);
+    const placeholder = screen.getByText("NO POSTER");
+    expect(placeholder.className).toContain("shrink-0");
+    expect(placeholder.className).toContain("w-[80px]");
+    expect(placeholder.className).toContain("h-[120px]");
   });
 
   it("renders an image when src is valid", () => {
@@ -67,6 +81,24 @@ describe("FilmPoster", () => {
     fireEvent.error(img);
     expect(screen.getByText("NO POSTER")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("holds a poster-ratio skeleton until the image loads, then drops it", () => {
+    render(
+      <FilmPoster
+        src="https://image.tmdb.org/t/p/w500/poster.jpg"
+        alt="Loading"
+        size="fill"
+      />,
+    );
+    const skeleton = screen.getByTestId("poster-skeleton");
+    expect(skeleton.className).toContain("absolute");
+    expect(skeleton.className).toContain("inset-0");
+    const img = screen.getByRole("img", { name: "Loading" });
+    expect(img.className).toContain("opacity-0");
+    fireEvent.load(img);
+    expect(screen.queryByTestId("poster-skeleton")).not.toBeInTheDocument();
+    expect(img.className).toContain("opacity-100");
   });
 
   it("uses fill layout when size is fill", () => {

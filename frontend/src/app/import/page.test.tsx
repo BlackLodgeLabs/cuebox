@@ -18,10 +18,6 @@ vi.mock("@/hooks/use-import", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
-
 function renderImportPage() {
   const { Wrapper } = createQueryWrapper();
   return render(
@@ -41,11 +37,11 @@ describe("ImportPage", () => {
   it("uses compact upload and ≥44px Start import", () => {
     renderImportPage();
 
-    expect(screen.getByRole("link", { name: /← home/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^more$/i })).toHaveAttribute(
       "href",
-      "/",
+      "/more",
     );
-    expect(screen.getByRole("link", { name: /← home/i }).className).toMatch(
+    expect(screen.getByRole("link", { name: /^more$/i }).className).toMatch(
       /min-h-11/,
     );
     expect(screen.getByText(/tap to choose a csv/i)).toBeInTheDocument();

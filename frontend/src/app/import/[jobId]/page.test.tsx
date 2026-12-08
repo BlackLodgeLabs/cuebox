@@ -62,11 +62,11 @@ describe("ImportStatusPage", () => {
     const user = userEvent.setup();
     render(<ImportStatusPage />);
 
-    expect(screen.getByRole("link", { name: /← home/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^more$/i })).toHaveAttribute(
       "href",
-      "/",
+      "/more",
     );
-    expect(screen.getByRole("link", { name: /← home/i }).className).toMatch(
+    expect(screen.getByRole("link", { name: /^more$/i }).className).toMatch(
       /min-h-11/,
     );
 

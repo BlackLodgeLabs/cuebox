@@ -507,6 +507,9 @@ Stored with every session as `scoring_version` and `weight_set`. Developer Mode 
 | `original_language` | Used for subtitle proxy filtering |
 | `country` | |
 | `director` | |
+| `writers` | JSONB names. NULL until fetched |
+| `cast` | JSONB `{name, character}` billing list. NULL until fetched |
+| `studios` | JSONB names. NULL until fetched |
 | `tmdb_rating` | |
 | `rotten_tomatoes_score` | |
 | `letterboxd_rating` | |

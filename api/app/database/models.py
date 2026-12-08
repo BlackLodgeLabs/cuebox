@@ -22,7 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import CHAR, JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, CHAR, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -141,7 +141,7 @@ class FilmWatch(Base):
         UUID(as_uuid=True), ForeignKey("films.id", ondelete="CASCADE"), nullable=False
     )
     score: Mapped[Decimal | None] = mapped_column(Numeric(2, 1), nullable=True)
-    watched_at: Mapped[date] = mapped_column(Date, nullable=False)
+    watched_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text)
     source: Mapped[WatchSource] = mapped_column(
         SAEnum(WatchSource, native_enum=False, values_callable=_enum_values),
@@ -194,6 +194,12 @@ class FilmMetadata(Base):
     original_language: Mapped[str | None] = mapped_column(CHAR(2))
     country: Mapped[str | None] = mapped_column(Text)
     director: Mapped[str | None] = mapped_column(Text)
+    # NULL means not fetched yet. [] means fetched and empty, or a user edit that
+    # cleared the list. Backfill and the film-detail fill only write NULL columns.
+    writers: Mapped[list[Any] | None] = mapped_column(JSONB)
+    # Quoted: CAST is reserved in PostgreSQL.
+    cast: Mapped[list[Any] | None] = mapped_column("cast", JSONB, quote=True)
+    studios: Mapped[list[Any] | None] = mapped_column(JSONB)
     tmdb_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
     rotten_tomatoes_score: Mapped[int | None] = mapped_column(SmallInteger)
     letterboxd_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
@@ -469,6 +475,43 @@ class RssSyncEvent(Base):
     processed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UserStreamingService(Base):
+    """TMDB provider ids the user subscribes to, for the configured country."""
+
+    __tablename__ = "user_streaming_services"
+    __table_args__ = (
+        CheckConstraint(
+            "provider_id > 0",
+            name="chk_user_streaming_services_provider_id",
+        ),
+    )
+
+    country_code: Mapped[str] = mapped_column(Text, primary_key=True)
+    provider_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+
+class FilmStreamingAvailability(Base):
+    """Cached TMDB flatrate (stream) provider ids for one film.
+
+    List queries read this row. They do not call TMDB.
+    """
+
+    __tablename__ = "film_streaming_availability"
+
+    film_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("films.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    country_code: Mapped[str] = mapped_column(Text, nullable=False)
+    flatrate_provider_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, server_default="{}"
+    )
+    refreshed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    film: Mapped[Film] = relationship()
 
 
 class SystemVersion(Base):

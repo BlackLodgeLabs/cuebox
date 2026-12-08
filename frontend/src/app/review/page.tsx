@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FilmPoster } from "@/components/film-poster";
 import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +16,7 @@ import {
 import { CardGridSkeleton } from "@/components/loading-state";
 import { ErrorState } from "@/components/error-state";
 import { Input } from "@/components/ui/input";
-import { WatchReviewDialog, watchToDialogProps } from "@/components/watch-review-dialog";
+import { WatchReviewDialog } from "@/components/watch-review-dialog";
 import { useReviewRequired, useWatchReviewRequired } from "@/hooks/use-films";
 import {
   useAcceptReview,
@@ -33,9 +34,7 @@ export default function ReviewPage() {
   const [watchDialog, setWatchDialog] = useState<{
     filmId: string;
     filmTitle: string;
-    initialScore?: number | null;
-    initialWatchedAt?: string;
-    initialNotes?: string | null;
+    year: number | null;
   } | null>(null);
 
   const isLoading = matchQuery.isLoading || watchQuery.isLoading;
@@ -62,7 +61,7 @@ export default function ReviewPage() {
 
   if (matchFilms.length === 0 && watchFilms.length === 0) {
     return (
-      <div className="mx-auto max-w-lg space-y-6">
+      <PageContainer className="space-y-6">
         <OffTabPageHeader
           title="All caught up"
           subtitle="There are no metadata matches or watch diary entries waiting for review."
@@ -72,12 +71,12 @@ export default function ReviewPage() {
             <Link href="/recommend">Get a recommendation</Link>
           </Button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <PageContainer className="space-y-8">
       <OffTabPageHeader
         title="Review"
         subtitle="Confirm metadata matches and complete watch diary entries."
@@ -97,15 +96,15 @@ export default function ReviewPage() {
                   resolveLetterboxd.variables?.reviewId === film.review_id);
 
               return (
-                <Card key={film.review_id} className="bg-surface-high hover-glow">
-                  <CardHeader className="flex flex-row gap-4">
+                <Card key={film.review_id} className="bg-cb-surface">
+                  <CardHeader className="flex flex-row items-start gap-4">
                     <FilmPoster
                       src={film.candidate_payload.poster_url}
                       alt={film.candidate_payload.title}
                       size="sm"
                     />
-                    <div className="flex-1">
-                      <CardTitle className="text-base">
+                    <div className="min-w-0 flex-1">
+                      <CardTitle>
                         {isLetterboxdReview ? (
                           <>
                             {film.candidate_payload.title}
@@ -116,7 +115,7 @@ export default function ReviewPage() {
                         ) : (
                           <Link
                             href={`/watchlist/${film.film_id}?editMatch=1`}
-                            className="hover:text-primary hover:underline"
+                            className="hover:text-cb-teal hover:underline"
                           >
                             {film.title}
                             {film.year ? ` (${film.year})` : ""}
@@ -133,12 +132,12 @@ export default function ReviewPage() {
                             }`}
                       </CardDescription>
                       {!isLetterboxdReview && film.candidate_payload.director && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="font-ui text-cb-ui text-cb-muted">
                           {film.candidate_payload.director}
                         </p>
                       )}
                       {!isLetterboxdReview && (
-                        <p className="mt-1 text-label-md normal-case tracking-normal text-secondary">
+                        <p className="mt-1 font-mono text-cb-meta normal-case tracking-normal text-cb-muted">
                           Confidence: {confidence}%
                         </p>
                       )}
@@ -218,19 +217,19 @@ export default function ReviewPage() {
             {watchFilms.map((film) => (
               <Card
                 key={film.film_id}
-                className="cursor-pointer bg-surface-high hover-glow"
+                className="cursor-pointer bg-cb-surface"
                 onClick={() =>
                   setWatchDialog({
                     filmId: film.film_id,
                     filmTitle: film.title,
-                    ...watchToDialogProps(film.pending_watch),
+                    year: film.year,
                   })
                 }
               >
-                <CardHeader className="flex flex-row gap-4">
+                <CardHeader className="flex flex-row items-start gap-4">
                   <FilmPoster src={film.poster_url} alt={film.title} size="sm" />
-                  <div>
-                    <CardTitle className="text-base">
+                  <div className="min-w-0 flex-1">
+                    <CardTitle>
                       {film.title}
                       {film.year ? ` (${film.year})` : ""}
                     </CardTitle>
@@ -253,15 +252,14 @@ export default function ReviewPage() {
         <WatchReviewDialog
           filmId={watchDialog.filmId}
           filmTitle={watchDialog.filmTitle}
+          year={watchDialog.year}
           open
+          mode="create"
           onOpenChange={(open) => {
             if (!open) setWatchDialog(null);
           }}
-          initialScore={watchDialog.initialScore}
-          initialWatchedAt={watchDialog.initialWatchedAt}
-          initialNotes={watchDialog.initialNotes}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

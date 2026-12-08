@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileUpload } from "@/components/file-upload";
 import { OffTabPageHeader } from "@/components/off-tab-page-header";
+import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,7 +52,7 @@ export default function ImportPage() {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <PageContainer className="space-y-4">
       <OffTabPageHeader
         title="Import watchlist"
         subtitle="Upload your Letterboxd watchlist CSV to import films and start enrichment."
@@ -79,9 +80,9 @@ export default function ImportPage() {
           {inlineError && (
             <div
               role="alert"
-              className="space-y-3 rounded border border-destructive/40 bg-destructive/10 p-3"
+              className="space-y-3 rounded-cb border border-cb-danger/40 bg-cb-danger/10 p-3"
             >
-              <p className="text-body-md text-destructive">{inlineError}</p>
+              <p className="font-ui text-cb-body text-cb-danger">{inlineError}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -104,6 +105,6 @@ export default function ImportPage() {
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

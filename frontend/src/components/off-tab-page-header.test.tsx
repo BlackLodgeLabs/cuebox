@@ -23,11 +23,11 @@ describe("OffTabPageHeader", () => {
     cleanup();
   });
 
-  it("renders ← Home to / with ≥44px hit target and title", () => {
+  it("renders a back link to More with ≥44px hit target and title", () => {
     render(<OffTabPageHeader title="History" subtitle="Past picks" />);
 
-    const home = screen.getByRole("link", { name: /← home/i });
-    expect(home).toHaveAttribute("href", "/");
+    const home = screen.getByRole("link", { name: /more/i });
+    expect(home).toHaveAttribute("href", "/more");
     expect(home.className).toMatch(/min-h-11/);
     expect(screen.getByRole("heading", { name: "History" })).toBeInTheDocument();
     expect(screen.getByText("Past picks")).toBeInTheDocument();
