@@ -1,33 +1,24 @@
 /**
- * Temporary tools that must not ship in the finished redesign.
- * Turn a flag off to hide its entry points. Delete the flag before #213 merges to main.
+ * Temporary tools that stay out of the finished product UI except where a flag
+ * turns them on. STATUS_BAR_TEST is kept so Craig can re-check the gap; it is
+ * not a remove-before-merge item. The 20px gap itself lives in tokens.css.
  */
 
 /**
- * iOS 26 status-bar gap finder. Craig uses it on his iPhone to pick the extra
- * top offset for the film page. The app stays black-translucent.
+ * Film-page slider that sets the app-wide `--status-gap` token.
+ * The link and the route render only while this flag is on.
  *
- * Delete:
+ * If the tool is removed later, delete:
  * - frontend/src/lib/dev-flags.ts
  * - frontend/src/components/status-bar-test-bar.tsx
  * - frontend/src/components/status-bar-test-bar.test.tsx
  * - frontend/src/app/dev/status-bar/page.tsx
  *
- * Revert:
- * - frontend/src/components/film-detail-view.tsx
- *   Remove `var(--status-test-offset, 0px)` from the sticky header padding,
- *   the hero negative margin, and the tab sticky offset. Remove the
- *   `actionBar` prop. Remove the header ResizeObserver added so the compact
- *   title tracks the slider.
- * - frontend/src/components/film-detail-view.test.tsx
- *   Restore the safe-top class assertions that do not mention
- *   `--status-test-offset`.
- * - frontend/src/app/more/page.tsx
- *   Remove the Status bar test destination.
- * - frontend/src/app/more/page.test.tsx
- *   Drop STATUS_BAR_TEST_PATH from the expected More links.
- * - frontend/src/components/app-shell.tsx
- *   Stop treating STATUS_BAR_TEST_PATH as a film-detail route.
+ * And revert:
+ * - frontend/src/app/more/page.tsx — the Status bar test destination
+ * - frontend/src/app/more/page.test.tsx — STATUS_BAR_TEST_PATH in the link list
+ * - frontend/src/components/app-shell.tsx — the film-detail treatment of this route
+ * - frontend/src/components/film-detail-view.tsx — the `actionBar` prop
  */
 export const STATUS_BAR_TEST = true;
 

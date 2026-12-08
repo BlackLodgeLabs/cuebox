@@ -47,7 +47,7 @@ interface FilmDetailViewProps {
   onWatchlist?: boolean;
   /**
    * Replaces the action buttons inside the shipped 74px bar.
-   * Only the status-bar test page sets this. Remove with STATUS_BAR_TEST.
+   * Only the status-bar test page sets this.
    */
   actionBar?: ReactNode;
 }
@@ -308,7 +308,7 @@ export function FilmDetailView({
       <div
         data-testid="film-sticky-header"
         className={cn(
-          "sticky top-0 z-30 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))]",
+          "sticky top-0 z-30 pt-[var(--top-chrome)]",
           compact ? "border-b border-cb-divider bg-cb-bg" : "bg-transparent",
         )}
       >
@@ -349,7 +349,7 @@ export function FilmDetailView({
         </div>
       </div>
 
-      <div className="relative -mt-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))] h-[448px] overflow-hidden bg-cb-surface">
+      <div className="relative -mt-[calc(48px+var(--top-chrome))] h-[448px] overflow-hidden bg-cb-surface">
         {metadata?.backdrop_url && (
           <Image
             src={metadata.backdrop_url}
@@ -403,7 +403,7 @@ export function FilmDetailView({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           className={cn(
-            "sticky top-[calc(48px+var(--safe-top,env(safe-area-inset-top,0px))+var(--status-test-offset,0px))] z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
+            "sticky top-[calc(48px+var(--top-chrome))] z-20 flex h-11 w-full items-stretch justify-start gap-0 rounded-none border-b border-cb-divider bg-cb-bg p-0",
           )}
         >
           {["Overview", "Watch", "You"].map((name) => (

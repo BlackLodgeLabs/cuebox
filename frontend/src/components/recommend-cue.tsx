@@ -159,7 +159,7 @@ export function RecommendCue({
     if (!session) return null;
     return (
       <div
-        className="fixed inset-0 z-30 overflow-y-auto bg-cb-bg px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] pt-[calc(8px+var(--safe-top,env(safe-area-inset-top,0px)))]"
+        className="fixed inset-0 z-30 overflow-y-auto bg-cb-bg px-4 pb-[calc(74px+env(safe-area-inset-bottom,0px))] pt-[calc(8px+var(--top-chrome))]"
         style={{ opacity: cover }}
         data-testid="recommend-reduced-crossfade"
         data-reduced-crossfade-ms={SHUFFLE_MOTION.reducedCrossfadeMs}

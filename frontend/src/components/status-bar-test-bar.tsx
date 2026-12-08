@@ -2,14 +2,18 @@
 
 import { useLayoutEffect, useState } from "react";
 
-export const STATUS_BAR_TEST_STORAGE_KEY = "cuebox.status-bar-test-offset";
+export const STATUS_BAR_TEST_STORAGE_KEY = "cuebox.status-gap";
 export const STATUS_BAR_TEST_OFFSET_MAX = 60;
+export const STATUS_BAR_TEST_GAP_DEFAULT = 20;
 
 function readStoredOffset(): number {
-  if (typeof window === "undefined") return 0;
+  if (typeof window === "undefined") return STATUS_BAR_TEST_GAP_DEFAULT;
   const raw = window.localStorage.getItem(STATUS_BAR_TEST_STORAGE_KEY);
+  if (raw == null) return STATUS_BAR_TEST_GAP_DEFAULT;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 0 || value > STATUS_BAR_TEST_OFFSET_MAX) return 0;
+  if (!Number.isInteger(value) || value < 0 || value > STATUS_BAR_TEST_OFFSET_MAX) {
+    return STATUS_BAR_TEST_GAP_DEFAULT;
+  }
   return value;
 }
 
@@ -21,10 +25,10 @@ export function StatusBarTestBar() {
   const [offset, setOffset] = useState(readStoredOffset);
 
   useLayoutEffect(() => {
-    document.documentElement.style.setProperty("--status-test-offset", `${offset}px`);
+    document.documentElement.style.setProperty("--status-gap", `${offset}px`);
     window.localStorage.setItem(STATUS_BAR_TEST_STORAGE_KEY, String(offset));
     return () => {
-      document.documentElement.style.removeProperty("--status-test-offset");
+      document.documentElement.style.removeProperty("--status-gap");
     };
   }, [offset]);
 
@@ -44,7 +48,7 @@ export function StatusBarTestBar() {
           max={STATUS_BAR_TEST_OFFSET_MAX}
           step={1}
           value={offset}
-          aria-label="Status bar offset"
+          aria-label="Status bar gap"
           className="h-11 w-full accent-cb-accent"
           onChange={(event) => setOffset(Number(event.target.value))}
         />
