@@ -170,6 +170,17 @@
   animation: none !important;
 }
 
+/* Vaul sets will-change: transform on the drawer. iOS Safari will not open a
+   native date picker inside that layer. Leave the transform animation itself
+   alone; only drop the hint once the sheet is open and not being dragged. */
+[data-vaul-drawer].cb-sheet[data-state="open"]:not(.vaul-dragging) {
+  will-change: auto;
+}
+
+[data-vaul-drawer] input[type="date"] {
+  touch-action: manipulation;
+}
+
 .cb-sheet-overlay {
   background: rgb(0 0 0 / var(--cb-sheet-dim, 0.55));
 }
